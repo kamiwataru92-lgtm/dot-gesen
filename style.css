@@ -17,7 +17,8 @@ h1 span:last-child { text-shadow: 0 0 3px #fff, 0 0 8px var(--cy), 0 0 18px var(
 @keyframes lit { 0%, 18%, 30% { opacity: .15; } 10%, 24% { opacity: 1; } 44% { opacity: 1; } 52% { opacity: .3; } 60%, 100% { opacity: 1; } }
 nav { display: grid; gap: 18px; width: min(100%, 290px); }
 #hub nav button, #gacha > button { --c: var(--pk); width: 100%; min-height: 64px; padding: 8px 12px; font-size: 22px; line-height: 1.2; background: #000; border: 3px solid var(--c); border-radius: 12px; color: #fff; text-shadow: 0 0 8px var(--c), 0 0 18px var(--c); box-shadow: 0 0 14px var(--c), inset 0 0 14px color-mix(in srgb, var(--c) 55%, #0000); }
-#hub nav button:nth-child(2) { --c: var(--cy); }
+#hub nav button:nth-child(2) { --c: var(--ye); }
+#hub nav button:nth-child(3) { --c: var(--cy); }
 #hub nav button[lang] { font-family: "Press Start 2P", "DotGothic16", monospace; }
 #hub button:not(:disabled):active { filter: brightness(1.6); transform: scale(.97); }
 @media (hover: hover) { #hub nav button:hover { background: color-mix(in srgb, var(--c) 30%, #000); } }
@@ -163,3 +164,23 @@ dialog .key { background: #ff6b57; color: #fff; }
 .go input { color: #3a1410; background: #fff8e8; border-radius: 4px; }
 .go dialog { background: #fff8e8; color: #3a1410; border-radius: 6px; }
 .go dialog .key { background: #7a1f1f; color: #fff3da; }
+
+/* ==== フレンド（ネオンの入口のなか） ==== */
+#friends { justify-content: flex-start !important; padding-inline: 50px !important; }
+#fbody { width: 100%; display: grid; gap: 14px; }
+.ferr { color: var(--ye); }
+#friends .fbtn { width: 100%; min-height: 52px; padding: 6px 10px; font-size: 18px; background: #000; color: #fff; border: 2px solid var(--pk); border-radius: 10px; box-shadow: 0 0 10px var(--pk), inset 0 0 10px #ff3d9a55; }
+.fbox { display: grid; gap: 12px; padding: 14px; border: 2px solid var(--cy); border-radius: 12px; }
+.fbox p:empty { display: none; }
+.neon input { border-radius: 8px; background: #101626; color: #fff; border: 2px solid #5f7bff; font-size: 18px; }
+.neon label { text-align: left; gap: 6px; }
+.flist { list-style: none; margin: 0; padding: 0; display: grid; }
+.flist li { display: flex; align-items: center; gap: 8px; min-height: 60px; border-bottom: 1px solid #2b4dff; text-align: left; }
+.flist div { flex: 1; } .flist b, .flist small { display: block; line-height: 1.35; } .flist b { font-weight: 400; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flist small { font-size: 13px; color: #b4bbd6; } .flist .o1 small { color: #7dffa0; } .flist .o2 small { color: var(--ye); }
+#friends .fmini { flex: none; min-height: 44px; padding: 0 12px; font-size: 15px; background: #000; color: #fff; border: 2px solid #8a93b8; border-radius: 8px; }
+#friends .fmini.join { border-color: var(--ye); box-shadow: 0 0 8px var(--ye); }
+#friends .fx { flex: none; width: 36px; min-height: 44px; padding: 0; background: none; border: 0; color: #8a93b8; font-size: 20px; }
+.fsub { display: flex; flex-wrap: wrap; justify-content: center; }
+#friends .flink { min-height: 44px; padding: 0 10px; background: none; border: 0; color: #cfd6f2; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+#fbody p { word-break: auto-phrase; text-wrap: balance; }

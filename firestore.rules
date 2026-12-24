@@ -1,0 +1,53 @@
+rules_version = '2';
+
+// Kalender と GAME CENTER が同じ Firebase（kalender-abab5）を使う。片方だけのルールで上書きしないこと。
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ログインした本人だけが、自分のデータ（users/{自分のID}/...）を読み書きできる
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // ---- GAME CENTER のフレンド ----
+    function me() { return request.auth.uid; }
+    function okName(n) { return n is string && n.size() >= 1 && n.size() <= 8; }
+    function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+
+    // フレンドリンク。リンクを知っている人だけが1件ずつ読める（一覧はできない）
+    match /gcInvites/{token} {
+      function mine() { return request.auth != null && resource.data.uid == me(); }
+      function valid() { return request.resource.data.keys().hasOnly(['uid', 'name']) && request.resource.data.uid == me() && okName(request.resource.data.name); }
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && token.size() >= 20 && valid();
+      allow update: if mine() && valid();
+      allow delete: if mine();
+    }
+
+    // フレンドの組。相手の有効なリンクを持っている人だけが作れて、消すのはどちらからでもできる
+    match /gcFriends/{id} {
+      function d() { return request.resource.data; }
+      function invite() { return get(/databases/$(database)/documents/gcInvites/$(d().token)).data; }
+      allow read: if request.auth != null && me() in resource.data.users;
+      allow create: if request.auth != null
+        && d().keys().hasOnly(['users', 'names', 'token', 'at']) && d().at == request.time
+        && d().users.size() == 2 && d().users[0] < d().users[1] && id == d().users[0] + '_' + d().users[1] && me() in d().users
+        && invite().uid in d().users && invite().uid != me()
+        && d().names.keys().hasOnly(d().users) && okName(d().names[me()]) && d().names[invite().uid] == invite().name;
+      allow update: if request.auth != null && me() in resource.data.users
+        && d().diff(resource.data).affectedKeys().hasOnly(['names'])
+        && d().names.diff(resource.data.names).affectedKeys().hasOnly([me()]) && okName(d().names[me()]);
+      allow delete: if request.auth != null && me() in resource.data.users;
+    }
+
+    // 今の状態と部屋。本人とフレンドだけが読める
+    match /gcStatus/{uid} {
+      function s() { return request.resource.data; }
+      allow get: if request.auth != null && (me() == uid || exists(/databases/$(database)/documents/gcFriends/$(pair(me(), uid))));
+      allow create, update: if request.auth != null && me() == uid
+        && s().keys().hasOnly(['at', 'st', 'game', 'code', 'n']) && s().at == request.time
+        && (s().st == 'on' || (s().st in ['room', 'play'] && s().game is string && s().game.size() <= 20 && s().code.matches('^[A-Z]{4}$') && s().n is int && s().n >= 1 && s().n <= 4));
+      allow delete: if request.auth != null && me() == uid;
+    }
+  }
+}
