@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GAME CENTER</title>
-<meta name="claude:search" content="黒い画面にネオンが光るレトロなゲームセンター。GAME CENTERのロゴからPLAYでゲーム一覧、ガチャガチャの画面へ進む。最初のゲームはシーソーで、重りを順番に落として崩した人の負け。CPU戦、1台での交代プレイ、リンクで集まる2〜4人のオンライン対戦がある。ゲームごとに画面の雰囲気が変わる。">
+<meta name="claude:search" content="黒い画面にネオンが光るレトロなゲームセンター。GAME CENTERのロゴからPLAYでゲーム一覧、ガチャガチャの画面へ進む。最初のゲームはシーソーで、重りを順番に落として崩した人の負け。CPU戦、1台での交代プレイ、リンクで集まる2〜4人のオンライン対戦がある。オンライン対戦でもらったコインで、重りの着せかえガチャ（R・SR・SSR、天井あり）が引ける。">
 <meta name="description" content="友達とリンクで集まって遊べるミニゲーム集。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700&family=Yuji+Syuku&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&display=swap">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="neon">
 <div id="hub">
@@ -19,28 +19,13 @@
       <button type="button" data-go="list" lang="en">PLAY</button>
       <button type="button" data-go="gacha" lang="en">GACHA</button>
     </nav>
-    <button type="button" class="snd"></button>
+    <div><p class="coin">COIN <b class="coins">0</b></p><button type="button" class="snd"></button></div>
   </main>
 
   <main id="list" hidden>
     <h2 lang="en">SELECT GAME</h2>
     <button type="button" class="card seesaw" id="goSeesaw"><canvas id="pv" aria-hidden="true"></canvas><b>シーソー</b><small>崩したら負け　1〜4人</small></button>
     <div class="card gomoku"><i aria-hidden="true"></i><b>五目並べ</b><small>準備中</small></div>
-    <button type="button" class="back" data-go="home">もどる</button>
-  </main>
-
-  <main id="gacha" hidden>
-    <h2 lang="en">GACHA</h2>
-    <svg viewBox="0 0 220 290" role="img" aria-label="ガチャガチャの機械">
-      <g class="caps" id="caps"></g>
-      <path class="cy" d="M34 132V84a76 72 0 0 1 152 0v48"/>
-      <path class="pk" d="M26 132h168v20H26zM36 152h148v112H36zM26 264h168v14H26z"/>
-      <circle class="ye" cx="86" cy="200" r="24"/><path class="ye" d="M86 180v40"/>
-      <path class="cy" d="M132 176h34v10h-34zM128 212h42v36h-42z"/>
-    </svg>
-    <p class="coin">コイン <b>0</b> 枚</p>
-    <button type="button" disabled>まわす　100枚</button>
-    <p>コインは、Kalenderのデイリークエストでもらえるようになります（準備中）</p>
     <button type="button" class="back" data-go="home">もどる</button>
   </main>
 </div>
@@ -52,6 +37,25 @@
   </main>
   <section class="panel" id="panel"></section>
   <footer class="foot"><button class="snd" type="button"></button><button id="help" type="button">あそびかた</button><button id="quit" type="button" hidden>やめる</button></footer>
+</div>
+<div id="gacha" hidden>
+  <header><button type="button" data-go="home">もどる</button><p class="purse"><i class="c"></i><b class="coins">0</b></p></header>
+  <main id="gTop">
+    <div class="banner"><canvas id="bn" aria-hidden="true"></canvas><h1>きせかえガチャ</h1><p>シーソーの重りが大変身！　全20種</p></div>
+    <button type="button" class="gift" id="gift" hidden><b>はじめて特典</b>1000コインを受け取る</button>
+    <div class="ceil"><p id="ceilT"></p><div><i id="ceilB"></i></div></div>
+    <div class="pulls"><button type="button" id="p1"><b>1回</b><span><i class="c"></i>100</span></button><button type="button" id="p10"><em>SR以上1つ確定</em><b>10回</b><span><i class="c"></i>1000</span></button></div>
+    <p class="how" id="need">オンライン対戦でコインがもらえます<br>勝ち残ると30枚、負けても10枚</p>
+    <div class="links"><button type="button" id="toBook">コレクション</button><button type="button" id="toRate">提供割合</button></div>
+  </main>
+  <main id="gBook" hidden><h2>コレクション <small id="gotN"></small></h2><p>持っている重りをえらぶと、シーソーで使えます。強さは変わりません。</p><div id="shelf"></div><button type="button" class="wide" id="bookBack">ガチャへもどる</button></main>
+  <div id="pull" hidden>
+    <canvas id="pc" aria-hidden="true"></canvas>
+    <div id="cap1" aria-live="polite"></div>
+    <div id="res" hidden><h2>結果</h2><div id="grid"></div><div class="links"><button type="button" id="again"></button><button type="button" id="done">とじる</button><button type="button" id="wear">着せかえる</button></div></div>
+    <button type="button" id="skip">スキップ</button>
+  </div>
+  <dialog id="rate"><h2>提供割合</h2><div id="rateT"></div><form method="dialog"><button class="key">とじる</button></form></dialog>
 </div>
 <dialog id="how">
   <h2>シーソー</h2>
@@ -66,10 +70,13 @@
   <div id="book"></div>
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
-<script src="js/core.js?v=3"></script>
-<script src="js/seesaw.js?v=3"></script>
-<script src="js/hub.js?v=3"></script>
-<script src="js/net.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/core.js?v=5"></script>
+<script src="js/skins.js?v=5"></script>
+<script src="js/gacha.js?v=5"></script>
+<script src="js/seesaw.js?v=5"></script>
+<script src="js/hub.js?v=5"></script>
+<script src="js/gacha-ui.js?v=5"></script>
+<script src="js/net.js?v=5"></script>
+<script src="js/main.js?v=5"></script>
 </body>
 </html>

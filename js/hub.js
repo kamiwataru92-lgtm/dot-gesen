@@ -30,7 +30,5 @@
     }
     [[0, 0], [1, 72]].forEach(([k, gap]) => { const [x, y] = at(run - gap); g.drawImage(SPR[k], Math.round(x - 14), Math.round(y - 12 - (Math.floor(t * 8 + k) % 2) * 2), 28, 24); });
   }
-  const P = [[56, 112], [84, 116], [112, 114], [140, 117], [165, 112], [70, 90], [98, 92], [126, 91], [153, 90], [84, 67], [112, 68], [140, 66], [104, 44]], CC = ['#ff3d9a', '#2ee6ff', '#ffe14a', '#7dff6b', '#ff8a2a'];
-  document.getElementById('caps').innerHTML = P.map(([x, y], i) => `<g stroke="${CC[i * 3 % 5]}" transform="rotate(${i * 47} ${x} ${y})"><circle cx="${x}" cy="${y}" r="11" fill="#000"/><path d="M${x - 11} ${y}h22"/></g>`).join('');
   window.Hub = { draw };
 })();

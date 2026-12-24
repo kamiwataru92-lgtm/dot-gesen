@@ -1,0 +1,45 @@
+// ガチャの中身と確率、コインの保存（画面には依存しない）
+(function (root) {
+  // k: どの重りの着せかえか（0ひよこ 1ねこ 2テレビ 3れいぞうこ 4だいぶつ） n: 絵の番号（0は最初から使える絵）
+  const L = [
+    ['R', 0, 1, 'あおいことり'], ['R', 0, 2, 'わかばひよこ'], ['SR', 0, 3, 'ペンギン'], ['SSR', 0, 4, 'きんのひよこ'],
+    ['R', 1, 1, 'くろねこ'], ['R', 1, 2, 'はいいろねこ'], ['SR', 1, 3, 'きつね'], ['SSR', 1, 4, 'まねきねこ'],
+    ['R', 2, 1, 'みどりのテレビ'], ['R', 2, 2, 'きいろいテレビ'], ['SR', 2, 3, 'ゲームきょうたい'], ['SSR', 2, 4, 'テレビロボ'],
+    ['R', 3, 1, 'あかいれいぞうこ'], ['R', 3, 2, 'ももいろれいぞうこ'], ['SR', 3, 3, 'じはんき'], ['SSR', 3, 4, 'ロケット'],
+    ['R', 4, 1, 'いしのだいぶつ'], ['R', 4, 2, 'さくらだいぶつ'], ['SR', 4, 3, 'ゆきだるま'], ['SSR', 4, 4, 'きんのだいぶつ']
+  ];
+  const PRIZES = L.map(([r, k, n, name]) => ({ id: k + '-' + n, r, k, n, name }));
+  const RATE = { SSR: 3, SR: 17, R: 80 }, BACK = { R: 10, SR: 30, SSR: 100 };
+  const COST = 100, CEIL = 50, GIFT = 1000, WIN = 30, LOSE = 10, MIN = 6;
+  const fresh = () => ({ v: 1, coin: 0, own: {}, eq: [0, 0, 0, 0, 0], miss: 0, gift: false, last: null });
+  const int = (x, d = 0) => Number.isFinite(x) && x >= 0 ? Math.floor(x) : d;
+  function fix(o) {      // 保存データが壊れていても遊べるように整える
+    const s = fresh(); if (!o || typeof o !== 'object') return s;
+    s.coin = int(o.coin); s.miss = Math.min(CEIL - 1, int(o.miss)); s.gift = !!o.gift; s.last = o.last == null ? null : o.last;
+    PRIZES.forEach(p => { const c = int(o.own && o.own[p.id]); if (c) s.own[p.id] = c; });
+    if (Array.isArray(o.eq)) s.eq = s.eq.map((_, k) => s.own[k + '-' + o.eq[k]] ? o.eq[k] : 0);
+    return s;
+  }
+  function one(s, rnd, sr) {
+    const x = rnd() * 100; let r = x < RATE.SSR ? 'SSR' : x < RATE.SSR + RATE.SR || sr ? 'SR' : 'R';
+    if (s.miss >= CEIL - 1) r = 'SSR';
+    s.miss = r === 'SSR' ? 0 : s.miss + 1;
+    const pool = PRIZES.filter(p => p.r === r), p = pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))], isNew = !s.own[p.id];
+    s.own[p.id] = (s.own[p.id] || 0) + 1; const back = isNew ? 0 : BACK[r]; s.coin += back;
+    return { p, isNew, back };
+  }
+  // n連。10連は最後の1つがSR以上になる（それまでに出ていれば通常どおり）
+  function pull(s, n, rnd = Math.random) {
+    if (s.coin < COST * n) return null;
+    s.coin -= COST * n; const out = [];
+    for (let i = 0; i < n; i++) out.push(one(s, rnd, n === 10 && i === 9 && out.every(o => o.p.r === 'R')));
+    return out;
+  }
+  // オンライン対戦の報酬。同じ試合では一度だけ
+  function reward(s, game, lost, drops) {
+    if (s.last === game) return null; s.last = game;
+    const c = drops < MIN ? 0 : lost ? LOSE : WIN; s.coin += c; return c;
+  }
+  root.Gacha = { PRIZES, RATE, BACK, COST, CEIL, GIFT, WIN, LOSE, MIN, fresh, fix, pull, reward };
+  if (typeof module !== 'undefined') module.exports = root.Gacha;
+})(typeof window !== 'undefined' ? window : globalThis);

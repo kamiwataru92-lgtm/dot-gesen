@@ -5,21 +5,11 @@
   let g;
   const off = c => (c > 0 ? c - .5 : c + .5) * CW + Math.sign(c) * 7;            // 支点から列の中心まで
   const ux = u => { const d = u - 6; return MID + d * CW + Math.sign(d) * 7 * Math.min(1, Math.abs(d) * 2); };
-  const rr = (c, x, y, w, h, r) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
-  const el = (c, x, y, a, b = a) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
-  const poly = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1])); g.closePath(); g.fill(); };
-  const line = (c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1])); g.stroke(); };
-  // 重り。原点は底の中央、幅27・高さ25
-  const DRAW = [
-    () => { el('#f28a2e', -5, -1.2, 3.4, 1.6); el('#f28a2e', 5, -1.2, 3.4, 1.6); el('#ffd23f', 0, -12, 11.5, 11); el('#f5b91f', -11, -10, 3, 5); el('#f5b91f', 11, -10, 3, 5); el(INK, -4, -15, 1.5); el(INK, 4, -15, 1.5); poly('#f28a2e', [-3, -12], [3, -12], [0, -8.5]); el('#ff9d8a', -7.5, -11.5, 1.9, 1.3); el('#ff9d8a', 7.5, -11.5, 1.9, 1.3); },
-    () => { poly('#fff', [-12, -13], [-10.5, -25], [-3, -19]); poly('#e59a4c', [12, -13], [10.5, -25], [3, -19]); rr('#fff', -13, -20.5, 26, 20.5, 9); g.save(); g.beginPath(); g.roundRect(-13, -20.5, 26, 20.5, 9); g.clip(); el('#e59a4c', 10, -20, 8, 7); el('#5b5160', -13, -3, 7, 6); g.restore(); el(INK, -5, -11.5, 1.6); el(INK, 5, -11.5, 1.6); el('#ff8ba6', 0, -8.6, 1.5, 1.1); line(INK, 1, [-3, -6], [-1.5, -5], [0, -6.4], [1.5, -5], [3, -6]); },
-    () => { line(INK, 1.6, [-6, -25], [0, -19], [6, -25]); rr('#e8503f', -13, -20, 26, 20, 4); rr('#3a2f45', -10.5, -17, 16, 14, 4); rr('#8fd8ef', -9, -15.5, 13, 11, 3); poly('#d8f4fb', [-6, -15.5], [-2, -15.5], [-7, -4.5], [-9, -4.5], [-9, -9]); el('#fff', 9.2, -13, 1.9); el('#fff', 9.2, -7.5, 1.9); },
-    () => { rr('#dff3ea', -10.5, -25, 21, 25, 3.5); rr('#b9ddd0', 6, -25, 4.5, 25, [0, 3.5, 3.5, 0]); rr('#8fbcae', -10.5, -16.2, 21, 1.4, 0); rr('#6d8f86', -7.5, -22.5, 2, 4.5, 1); rr('#6d8f86', -7.5, -13, 2, 7, 1); rr('#ff7a96', 0, -11, 3.5, 3.5, 1); },
-    () => { el('#5f9180', 0, -2.6, 13.5, 3.4); rr('#7fb09c', -10.5, -13.5, 21, 12, 7); el('#5f9180', 0, -4.6, 4.5, 2.6); poly('#a7cdbd', [-3.5, -13], [3.5, -13], [0, -7]); el('#7fb09c', 0, -16.5, 6.6, 6.2); el('#4c7768', 0, -20, 6.9, 3.6); el('#4c7768', 0, -23.2, 3, 2.2); line(INK, 1, [-4, -16], [-1.6, -16]); line(INK, 1, [1.6, -16], [4, -16]); el('#f3d27a', 0, -18.3, .9); line(INK, .9, [-1.4, -12.6], [1.4, -12.6]); }
-  ];
-  function item(k, x, y, rot, by, alpha) {
-    g.save(); g.translate(x, y); g.rotate(rot || 0); if (alpha) g.globalAlpha = alpha; DRAW[k]();
-    if (by != null) { el('#fff', 10, -3, 4.4); el(TEAM[by], 10, -3, 3.2); } g.restore();
+  const { rr, el, poly, line } = Skins; let skins = [];
+  // by: 持ち主の番号（色の印と着せかえに使う）。who だけ渡すと印なし
+  function item(k, x, y, rot, by, alpha, who = by) {
+    g.save(); g.translate(x, y); g.rotate(rot || 0); if (alpha) g.globalAlpha = alpha; Skins.draw(g, k, (skins[who] || [])[k] | 0);
+    if (by != null) { el('#fff', 10, -4, 6.2); el(TEAM[by], 10, -4, 5); g.fillStyle = INK; g.font = '700 8.5px "M PLUS Rounded 1c",sans-serif'; g.textAlign = 'center'; g.fillText(C.KINDS[k].w, 10, -.9); } g.restore();
   }
   function scene(t) {
     g.fillStyle = '#cdeefa'; g.fillRect(-300, -20, S + 600, S + 40); el('#fff3c4', 330, 88, 30); el('#ffe07a', 330, 88, 23);
@@ -32,7 +22,7 @@
   function draw(cv, v) {
     const r = Math.min(3, devicePixelRatio || 1), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (!w) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    g = cv.getContext('2d'); const z = v.cover ? w / S : h / S, q = v.shake ? 6 : 0;
+    g = cv.getContext('2d'); Skins.use(g); skins = v.skins || []; const z = v.cover ? w / S : h / S, q = v.shake ? 6 : 0;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#cdeefa'; g.fillRect(0, 0, w, h);
     g.setTransform(z, 0, 0, z, (w - S * z) / 2 + (Math.random() - .5) * q * z, (v.cover ? h - 392 * z : 0) + (Math.random() - .5) * q * z);
     scene(v.time);
@@ -41,7 +31,7 @@
     // 落ちる場所
     if (v.craneCol != null && !v.fall && !v.wait) {
       const hi = C.height(v.items, v.craneCol), full = hi >= C.HIGH, p = at(v.craneCol, Math.min(hi, C.HIGH)), x = MID + off(v.craneCol) * Math.cos(rot);
-      rr(full ? '#ff6b5733' : '#ffffff80', x - 13.5, 92, 27, Math.max(0, p[1] - 92), 8); item(v.k, p[0], p[1], rot, null, .45);
+      rr(full ? '#ff6b5733' : '#ffffff80', x - 13.5, 92, 27, Math.max(0, p[1] - 92), 8); item(v.k, p[0], p[1], rot, null, .45, v.who);
     }
     // 台と板
     poly('#d94f3d', [MID - 9, PIV + 2], [MID + 9, PIV + 2], [MID + 34, FLOOR + 3], [MID - 34, FLOOR + 3]); poly('#ff6b57', [MID - 9, PIV + 2], [MID + 2, PIV + 2], [MID + 12, FLOOR + 3], [MID - 34, FLOOR + 3]);
@@ -65,14 +55,12 @@
     if (v.u != null) {
       const x = ux(v.u), o = v.fall ? 5 : 0; rr(INK, x - 1.5, 26, 3, 24, 0); rr('#ff6b57', x - 17, 8, 34, 21, 7); rr('#ff9382', x - 17, 8, 34, 7, [7, 7, 0, 0]);
       line(INK, 3, [x - 9, 51], [x + 9, 51]); line(INK, 3, [x - 9, 51], [x - 17 - o, 60], [x - 15 - o, 74]); line(INK, 3, [x + 9, 51], [x + 17 + o, 60], [x + 15 + o, 74]);
-      if (v.k != null) { item(v.k, x, 82, 0); const lx = x > 340 ? x - 37 : x + 37; rr('#fff', lx - 18, 56, 36, 20, 10); g.fillStyle = INK; g.font = '700 13px "M PLUS Rounded 1c",sans-serif'; g.textAlign = 'center'; g.fillText('重' + C.KINDS[v.k].w, lx, 70.5); }
+      if (v.k != null) { item(v.k, x, 82, 0, null, 0, v.who); const lx = x > 340 ? x - 37 : x + 37; rr('#fff', lx - 18, 56, 36, 20, 10); g.fillStyle = INK; g.font = '700 13px "M PLUS Rounded 1c",sans-serif'; g.textAlign = 'center'; g.fillText('重' + C.KINDS[v.k].w, lx, 70.5); }
     }
     // メーター（振り切れると崩れる）
     if (v.boom || v.bare) return;
     const mw = 240, x0 = MID - mw / 2; rr('#fff', x0 - 4, 381, mw + 8, 14, 7); rr('#ff6b57', x0, 385, mw, 6, 3); rr('#ffc928', x0 + 28, 385, mw - 56, 6, 0); rr('#cfeee0', x0 + 72, 385, mw - 144, 6, 0);
     const px = MID + Math.max(-1.03, Math.min(1.03, v.val / v.lim)) * mw / 2; rr(INK, px - 4, 377, 8, 20, 4);
   }
-  // あそびかたの一覧用
-  function icon(cv, k) { cv.width = 96; cv.height = 90; g = cv.getContext('2d'); g.setTransform(3, 0, 0, 3, 48, 84); DRAW[k](); }
-  window.Seesaw = { draw, icon, TEAM };
+  window.Seesaw = { draw, TEAM };
 })();

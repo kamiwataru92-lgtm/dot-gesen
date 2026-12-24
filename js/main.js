@@ -24,7 +24,7 @@
   const sb = document.querySelectorAll('.snd'), sLabel = () => sb.forEach(b => { b.textContent = snd ? '音 オン' : '音 オフ'; });
   sb.forEach(b => { b.onclick = () => { snd = !snd; mem.set('snd', snd ? '1' : '0'); sLabel(); beep(660); }; }); sLabel();
   $('help').onclick = () => $('how').showModal();
-  C.KINDS.forEach((k, i) => { const d = el('div'), c = el('canvas'); Seesaw.icon(c, i); d.append(c, el('div', '', k.name), el('div', '', '重さ' + k.w)); $('book').append(d); });
+  C.KINDS.forEach((k, i) => { const d = el('div'), c = el('canvas'); Skins.icon(c, i, 0); d.append(c, el('div', '', k.name), el('div', '', '重さ' + k.w)); $('book').append(d); });
 
   // ---- パネルの部品 ----
   function key(t, fn, main, small) { const b = el('button', 'key' + (main ? ' main' : ''), t); b.type = 'button'; if (small) b.append(el('small', '', small)); b.onclick = () => { beep(520, .06, 780); fn(b); }; return b; }
@@ -39,8 +39,9 @@
   let place = 'home';
   function go(to) {
     place = to; const game = to === 'seesaw';
-    $('hub').hidden = game; $('cab').hidden = !game; document.body.className = game ? 'sw' : 'neon';
-    ['home', 'list', 'gacha'].forEach(i => { $(i).hidden = i !== to; }); scrollTo(0, 0);
+    $('hub').hidden = game || to === 'gacha'; $('cab').hidden = !game; $('gacha').hidden = to !== 'gacha'; document.body.className = game ? 'sw' : to === 'gacha' ? 'gc' : 'neon';
+    if (to === 'gacha') GachaUI.open(); GachaUI.coins();
+    ['home', 'list'].forEach(i => { $(i).hidden = i !== to; }); scrollTo(0, 0);
   }
   document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { beep(520, .06, 780); go(b.dataset.go); }; });
   $('goSeesaw').onclick = () => { beep(520, .1, 1040); menu(); };
@@ -52,7 +53,7 @@
     panel(text && el('p', '', text), key('ひとりで遊ぶ', solo, true, 'CPU 2人と対戦'), key('友達とオンライン', () => lobbyForm(), false, 'リンクで集まる 2〜4人'), key('1台で交代しながら', local, false, '2〜4人'), out);
   }
   const player = (id, name, x) => Object.assign({ id, name, loss: 0 }, x);
-  function solo() { s.players = [player(me, clean(mem.get('name')) || 'あなた'), player('c1', 'CPUポチ', { cpu: 1 }), player('c2', 'CPUタマ', { cpu: 1 })]; play(); }
+  function solo() { s.players = [player(me, clean(mem.get('name')) || 'あなた', { eq: GachaUI.eq() }), player('c1', 'CPUポチ', { cpu: 1 }), player('c2', 'CPUタマ', { cpu: 1 })]; play(); }
   function local() {
     say('何人で遊ぶ？');
     const go = n => { s.players = Array.from({ length: n }, (_, i) => player('l' + i, 'プレイヤー' + (i + 1), { here: 1 })); play(); };
@@ -74,17 +75,18 @@
   let myName = '';
   async function connect(c, n, asHost) {
     reset(); mode = 'online'; online = true; host = asHost; code = c; myName = n; joinAt = hostAt = Date.now(); note = 'つないでいます…'; $('quit').hidden = false;
-    if (host) s.players = [player(me, n)];
+    if (host) s.players = [player(me, n, { eq: GachaUI.eq() })];
     view();
     try {
       const l = await Net.open(c, receive, ok => { note = ok ? '' : 'つなぎ直しています…'; if (ok) hello(); sig = ''; view(); });
       if (code !== c) return l.close(); link = l;
     } catch { menu('オンラインにつながりませんでした。電波を確かめて、もう一度試してください。'); }
   }
-  const hello = () => { if (!link) return; if (host) link.send({ t: 'st', s, code }); else link.send({ t: 'hi', id: me, name: myName }); };
+  const hello = () => { if (!link) return; if (host) link.send({ t: 'st', s, code }); else link.send({ t: 'hi', id: me, name: myName, eq: GachaUI.eq() }); };
   // 状態を変えたら必ず呼ぶ
   function push() { if (online && host) hello(); view(); }
 
+  const skin = e => Array.isArray(e) ? e.slice(0, 5).map(x => x | 0) : [];
   function receive(m) {
     if (!host) {
       if (m.t === 'st' && m.s && Array.isArray(m.s.players) && Array.isArray(m.s.items)) { hostAt = Date.now(); s = m.s; if (s.tk < v.tk) v.tk = -1; view(); }
@@ -100,8 +102,8 @@
     if (m.t === 'hi') {
       if (i >= 0) { if (s.players[i].out) { delete s.players[i].out; push(); } else hello(); return; }
       if (s.players.length + wait.length >= 4 && !wait.some(p => p.id === id)) return link.send({ t: 'full', id });
-      if (s.phase === 'lobby') { s.players.push(player(id, clean(m.name) || 'ゲスト')); beep(700, .1, 1100); return push(); }
-      if (!wait.some(p => p.id === id)) wait.push(player(id, clean(m.name) || 'ゲスト')); hello();
+      if (s.phase === 'lobby') { s.players.push(player(id, clean(m.name) || 'ゲスト', { eq: skin(m.eq) })); beep(700, .1, 1100); return push(); }
+      if (!wait.some(p => p.id === id)) wait.push(player(id, clean(m.name) || 'ゲスト', { eq: skin(m.eq) })); hello();
     }
     if (m.t === 'drop' && i === s.turn && m.tk === s.tk) act(m.c);
   }
@@ -155,10 +157,14 @@
     const st = key('スタート', () => { C.start(s, seed()); push(); }, true, s.players.length < 2 ? 'あと1人で始められます' : s.players.length + '人で始める'); st.disabled = s.players.length < 2;
     panel(el('p', '', note || '部屋の番号'), el('p', 'code', code), share, st);
   }
+  let gain = {};
   function over() {
     const p = s.players[s.loser] || { name: '？' };
     say((s.why === 'stack' ? '積みすぎ！\n' : '崩れた！\n') + p.name + 'の負け');
-    panel(el('p', '', s.items.length - 1 + '個まで乗りました'), host ? key('もう一回', again, true, p.name + 'から始まります') : el('p', '', note || '部屋を作った人が次を始めます'), key('やめる', quit));
+    // オンライン対戦だけコインがもらえる
+    if (online && gain.g !== s.seed) { const i = s.players.findIndex(q => q.id === me && !q.out); gain = { g: s.seed, c: i < 0 ? null : GachaUI.reward(code + s.seed, i === s.loser, s.items.length) }; if (gain.c) { beep(990, .08, 990, 'square', .1); beep(1320, .3, 1320, 'square', .18); } }
+    const coin = online && gain.c != null && el('p', 'gain', gain.c ? 'コイン +' + gain.c : 'コインは' + Gacha.MIN + '個以上落としてからの決着でもらえます');
+    panel(el('p', '', s.items.length - 1 + '個まで乗りました'), coin, host ? key('もう一回', again, true, p.name + 'から始まります') : el('p', '', note || '部屋を作った人が次を始めます'), key('やめる', quit));
   }
   function quit() { if (online && host && link) link.send({ t: 'end' }); const l = link; if (host && l) { link = null; setTimeout(() => l.close(), 300); } menu(); }
   $('quit').onclick = quit;
@@ -204,10 +210,12 @@
     else if (mode === 'menu') { col = C.crane(t, 0, 7); k = Math.floor(t / 3) % 5; }
     const demo = [{ c: -5, k: 1, by: 0 }, { c: -3, k: 0, by: 2 }, { c: -2, k: 2, by: 1 }, { c: 2, k: 4, by: 3 }, { c: 5, k: 0, by: 1 }, { c: -5, k: 0, by: 3 }];
     const m = mode === 'menu' || s.phase === 'lobby';
+    if (place === 'gacha') return GachaUI.frame(t);
     if (place !== 'seesaw') { if (place === 'list') Seesaw.draw($('pv'), { time: t, items: demo, ang: Math.sin(t * 1.4) * .35, val: 0, lim: 20, craneCol: null, cover: true }); return Hub.draw($('maze'), t); }
-    Seesaw.draw(cg, { time: t, bare: m, u: m && mode !== 'menu' ? null : u, items: m ? demo : v.items, ang: m ? Math.sin(t * 1.4) * .35 : v.ang + (v.bump && t - v.bump < .5 ? Math.sin((t - v.bump) * 30) * .12 * (1 - (t - v.bump) * 2) : 0), val: m ? Math.sin(t * 1.4) * 7 : val, lim: m ? 20 : lim,
+    Seesaw.draw(cg, { skins: m ? [] : s.players.map(p => p.eq || []), who: v.fall ? v.fall.by : s.turn, time: t, bare: m, u: m && mode !== 'menu' ? null : u, items: m ? demo : v.items, ang: m ? Math.sin(t * 1.4) * .35 : v.ang + (v.bump && t - v.bump < .5 ? Math.sin((t - v.bump) * 30) * .12 * (1 - (t - v.bump) * 2) : 0), val: m ? Math.sin(t * 1.4) * 7 : val, lim: m ? 20 : lim,
       craneCol: m && mode !== 'menu' ? null : col, k, wait: !live || !mine(), fall: v.fall, boom: go && !m ? { t: t - v.boom.t0, side: v.boom.side } : null, shake: go && !m && t - v.boom.t0 < .4 });
   }
+  window.SFX = beep; window.App = { go };
   const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   if (room.length === 4) { menu(); history.replaceState(null, '', location.pathname + '?room=' + room); lobbyForm(room); } else go('home');
   frame();
