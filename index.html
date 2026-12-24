@@ -3,25 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ドットゲーセン</title>
-<meta name="claude:search" content="ドット絵のゲームセンター風メニューから遊ぶミニゲーム集。最初のゲームはシーソーで、なめらかなイラストのシーソーに動物や家電の重りを順番に落とし、傾けすぎて崩した人の負け。CPU戦、1台での交代プレイ、リンクで集まる2〜4人のオンライン対戦がある。">
-<meta name="description" content="シーソーに重りを乗せて、崩したら負け。友達とリンクで対戦できるミニゲーム集。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@700&display=swap">
-<link rel="stylesheet" href="style.css">
+<title>GAME CENTER</title>
+<meta name="claude:search" content="黒い画面にネオンが光るレトロなゲームセンター。GAME CENTERのロゴからPLAYでゲーム一覧、ガチャガチャの画面へ進む。最初のゲームはシーソーで、重りを順番に落として崩した人の負け。CPU戦、1台での交代プレイ、リンクで集まる2〜4人のオンライン対戦がある。ゲームごとに画面の雰囲気が変わる。">
+<meta name="description" content="友達とリンクで集まって遊べるミニゲーム集。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700&family=Yuji+Syuku&display=swap">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
-<body>
-<div class="cab">
-  <header class="marquee"><h1>ドットゲーセン</h1></header>
-  <main class="bezel">
-    <div class="screen">
-      <canvas id="cg" role="img" aria-label="シーソー" hidden></canvas>
-      <canvas id="cv" width="208" height="208" role="img" aria-label="ドット絵のゲームセンター"></canvas>
-      <p id="msg" aria-live="polite"></p>
-    </div>
+<body class="neon">
+<div id="hub">
+  <canvas id="maze" aria-hidden="true"></canvas>
+
+  <main id="home">
+    <h1><span>GAME</span> <span>CENTER</span></h1>
+    <nav>
+      <button type="button" data-go="list" lang="en">PLAY</button>
+      <button type="button" data-go="gacha" lang="en">GACHA</button>
+    </nav>
+    <button type="button" class="snd"></button>
+  </main>
+
+  <main id="list" hidden>
+    <h2 lang="en">SELECT GAME</h2>
+    <button type="button" class="card seesaw" id="goSeesaw"><canvas id="pv" aria-hidden="true"></canvas><b>シーソー</b><small>崩したら負け　1〜4人</small></button>
+    <div class="card gomoku"><i aria-hidden="true"></i><b>五目並べ</b><small>準備中</small></div>
+    <button type="button" class="back" data-go="home">もどる</button>
+  </main>
+
+  <main id="gacha" hidden>
+    <h2 lang="en">GACHA</h2>
+    <svg viewBox="0 0 220 290" role="img" aria-label="ガチャガチャの機械">
+      <g class="caps" id="caps"></g>
+      <path class="cy" d="M34 132V84a76 72 0 0 1 152 0v48"/>
+      <path class="pk" d="M26 132h168v20H26zM36 152h148v112H36zM26 264h168v14H26z"/>
+      <circle class="ye" cx="86" cy="200" r="24"/><path class="ye" d="M86 180v40"/>
+      <path class="cy" d="M132 176h34v10h-34zM128 212h42v36h-42z"/>
+    </svg>
+    <p class="coin">コイン <b>0</b> 枚</p>
+    <button type="button" disabled>まわす　100枚</button>
+    <p>コインは、Kalenderのデイリークエストでもらえるようになります（準備中）</p>
+    <button type="button" class="back" data-go="home">もどる</button>
+  </main>
+</div>
+
+<div class="cab" id="cab" hidden>
+  <main>
+    <div class="screen"><canvas id="cg" role="img" aria-label="シーソー"></canvas><p id="msg" aria-live="polite"></p></div>
     <ul id="who" hidden></ul>
   </main>
   <section class="panel" id="panel"></section>
-  <footer class="foot"><button id="snd" type="button"></button><button id="help" type="button">あそびかた</button><button id="quit" type="button" hidden>やめる</button></footer>
+  <footer class="foot"><button class="snd" type="button"></button><button id="help" type="button">あそびかた</button><button id="quit" type="button" hidden>やめる</button></footer>
 </div>
 <dialog id="how">
   <h2>シーソー</h2>
@@ -36,10 +66,10 @@
   <div id="book"></div>
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
-<script src="js/core.js"></script>
-<script src="js/art.js"></script>
-<script src="js/seesaw.js"></script>
-<script src="js/net.js"></script>
-<script src="js/main.js"></script>
+<script src="js/core.js?v=3"></script>
+<script src="js/seesaw.js?v=3"></script>
+<script src="js/hub.js?v=3"></script>
+<script src="js/net.js?v=3"></script>
+<script src="js/main.js?v=3"></script>
 </body>
 </html>

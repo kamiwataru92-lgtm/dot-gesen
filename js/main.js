@@ -1,6 +1,6 @@
 // 画面・進行。オンラインでは部屋を作った人の端末が審判になり、全員に今の状態を配る。
 (function () {
-  const C = Core, $ = i => document.getElementById(i), cv = $('cv'), cg = $('cg');
+  const C = Core, $ = i => document.getElementById(i), cg = $('cg');
   const TURN = 12, FALL = .34, SETTLE = .75, GONE = 11000;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const mem = { get: k => { try { return localStorage.getItem('dg-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('dg-' + k, v); } catch { /* 保存できなくても遊べる */ } } };
@@ -21,8 +21,8 @@
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
     } catch { /* 音が出なくても遊べる */ }
   }
-  const sLabel = () => { $('snd').textContent = snd ? '音 オン' : '音 オフ'; };
-  $('snd').onclick = () => { snd = !snd; mem.set('snd', snd ? '1' : '0'); sLabel(); beep(660); }; sLabel();
+  const sb = document.querySelectorAll('.snd'), sLabel = () => sb.forEach(b => { b.textContent = snd ? '音 オン' : '音 オフ'; });
+  sb.forEach(b => { b.onclick = () => { snd = !snd; mem.set('snd', snd ? '1' : '0'); sLabel(); beep(660); }; }); sLabel();
   $('help').onclick = () => $('how').showModal();
   C.KINDS.forEach((k, i) => { const d = el('div'), c = el('canvas'); Seesaw.icon(c, i); d.append(c, el('div', '', k.name), el('div', '', '重さ' + k.w)); $('book').append(d); });
 
@@ -35,38 +35,41 @@
 
   // ---- メニュー ----
   function reset() { if (link) { if (!host) link.send({ t: 'bye', id: me }); link.close(); } link = null; s = C.fresh(); v = { tk: 0, items: [], ang: 0, t0: now(), fall: null, boom: null, over: false }; seen = {}; wait = []; pressed = cpuGoal = null; host = true; online = false; sig = ''; code = ''; }
-  let pick = false;
-  const back = () => { menu(); seesaw(); };
-  function menu(text) {
-    reset(); mode = 'menu'; pick = false; view(); $('quit').hidden = true; $('who').hidden = true; say('');
-    if (location.search.includes('room=')) history.replaceState(null, '', location.pathname);
-    if (text) { seesaw(text); return; }
-    const soon = key('？？？', () => {}, false, '準備中'); soon.disabled = true;
-    panel(el('p', '', '遊ぶゲームをえらんでね'), key('シーソー', () => seesaw(), true, '崩したら負け！ 1〜4人'), soon);
+  // place: 今いる場所。home / list / gacha はネオンの入口、seesaw はシーソーの世界
+  let place = 'home';
+  function go(to) {
+    place = to; const game = to === 'seesaw';
+    $('hub').hidden = game; $('cab').hidden = !game; document.body.className = game ? 'sw' : 'neon';
+    ['home', 'list', 'gacha'].forEach(i => { $(i).hidden = i !== to; }); scrollTo(0, 0);
   }
-  function seesaw(text) {
-    pick = true; say('シーソー\n崩したら負け！');
-    panel(text && el('p', '', text), key('ひとりで遊ぶ', solo, true, 'CPU 2人と対戦'), key('友達とオンライン', () => lobbyForm(), false, 'リンクで集まる 2〜4人'), key('1台で交代しながら', local, false, '2〜4人'), key('ゲームをえらび直す', () => menu()));
+  document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { beep(520, .06, 780); go(b.dataset.go); }; });
+  $('goSeesaw').onclick = () => { beep(520, .1, 1040); menu(); };
+  // シーソーの最初の画面
+  function menu(text) {
+    reset(); mode = 'menu'; go('seesaw'); view(); $('quit').hidden = true; $('who').hidden = true; say('シーソー\n崩したら負け！');
+    if (location.search.includes('room=')) history.replaceState(null, '', location.pathname);
+    const out = key('ゲーム一覧へ', () => go('list')); out.classList.add('sub');
+    panel(text && el('p', '', text), key('ひとりで遊ぶ', solo, true, 'CPU 2人と対戦'), key('友達とオンライン', () => lobbyForm(), false, 'リンクで集まる 2〜4人'), key('1台で交代しながら', local, false, '2〜4人'), out);
   }
   const player = (id, name, x) => Object.assign({ id, name, loss: 0 }, x);
   function solo() { s.players = [player(me, clean(mem.get('name')) || 'あなた'), player('c1', 'CPUポチ', { cpu: 1 }), player('c2', 'CPUタマ', { cpu: 1 })]; play(); }
   function local() {
     say('何人で遊ぶ？');
     const go = n => { s.players = Array.from({ length: n }, (_, i) => player('l' + i, 'プレイヤー' + (i + 1), { here: 1 })); play(); };
-    panel(row(...[2, 3, 4].map(n => key(n + '人', () => go(n), true))), key('もどる', back));
+    panel(row(...[2, 3, 4].map(n => key(n + '人', () => go(n), true))), key('もどる', () => menu()));
   }
   function play() { mode = 'play'; $('quit').hidden = false; C.start(s, seed()); push(); }
 
   // ---- オンライン ----
   function lobbyForm(room) {
     say(room ? '部屋 ' + room + '\nに参加' : 'オンライン');
-    if (Net.blocked) return panel(el('p', '', 'オンライン対戦は、GitHubで公開したページで遊べます。ここではCPU戦と1台での交代プレイを試せます。'), key('もどる', back, true));
+    if (Net.blocked) return panel(el('p', '', 'オンライン対戦は、GitHubで公開したページで遊べます。ここではCPU戦と1台での交代プレイを試せます。'), key('もどる', () => menu(), true));
     const err = el('p', '', ''), name = () => { const n = clean($('nm').value); if (!n) { err.textContent = '名前を入れてください'; $('nm').focus(); } else mem.set('name', n); return n; };
     const enter = c => { const n = name(); if (!n) return; c = c.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) { err.textContent = '部屋の番号はアルファベット4文字です'; return; } connect(c, n, false); };
     const nm = field('nm', '名前（8文字まで）', mem.get('name') || '', 8);
-    if (room) return panel(nm, err, key('参加する', () => enter(room), true), key('もどる', back));
+    if (room) return panel(nm, err, key('参加する', () => enter(room), true), key('もどる', () => menu()));
     panel(nm, err, key('部屋をつくる', () => { const n = name(); if (n) connect(Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''), n, true); }, true),
-      row(field('rm', '部屋の番号', '', 4), key('入る', () => enter($('rm').value))), key('もどる', back));
+      row(field('rm', '部屋の番号', '', 4), key('入る', () => enter($('rm').value))), key('もどる', () => menu()));
   }
   let myName = '';
   async function connect(c, n, asHost) {
@@ -125,11 +128,11 @@
   const mine = () => { const p = cur(); return !!p && (p.id === me || !!p.here); };
   const busy = () => v.tk !== s.tk;
   function view() {
-    const g_ = mode !== 'menu' && s.phase !== 'lobby'; document.body.classList.toggle('game', g_); cg.hidden = !g_; cv.hidden = g_;
+    document.body.classList.toggle('play', mode !== 'menu' && s.phase !== 'lobby');
     if (s.phase === 'lobby' && v.tk !== s.tk) { v.tk = s.tk; v.items = []; v.boom = v.fall = null; v.over = false; }
     const w = $('who'); w.hidden = mode === 'menu' || (s.phase === 'lobby' && !s.players.length);
     const shown = busy() && v.shown ? v.shown : s;
-    w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out ? ' out' : '')); l.style.setProperty('--c', Art.TEAM[i]); l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : '負け ' + p.loss)); return l; }));
+    w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out ? ' out' : '')); l.style.setProperty('--c', Seesaw.TEAM[i]); l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : '負け ' + p.loss)); return l; }));
     const g = [mode, s.phase, busy(), s.players.length, mine(), note, pressed, host].join(); if (g === sig || mode === 'menu') return; sig = g;
     if (s.phase === 'lobby') return lobby();
     if (busy()) { say(''); if (!$('btn')) button(); $('btn').disabled = true; return; }
@@ -157,7 +160,7 @@
     say((s.why === 'stack' ? '積みすぎ！\n' : '崩れた！\n') + p.name + 'の負け');
     panel(el('p', '', s.items.length - 1 + '個まで乗りました'), host ? key('もう一回', again, true, p.name + 'から始まります') : el('p', '', note || '部屋を作った人が次を始めます'), key('やめる', quit));
   }
-  function quit() { if (online && host && link) link.send({ t: 'end' }); const l = link; if (host && l) { link = null; setTimeout(() => l.close(), 300); } back(); }
+  function quit() { if (online && host && link) link.send({ t: 'end' }); const l = link; if (host && l) { link = null; setTimeout(() => l.close(), 300); } menu(); }
   $('quit').onclick = quit;
 
   // ---- 1コマごとの動き ----
@@ -201,12 +204,12 @@
     else if (mode === 'menu') { col = C.crane(t, 0, 7); k = Math.floor(t / 3) % 5; }
     const demo = [{ c: -5, k: 1, by: 0 }, { c: -3, k: 0, by: 2 }, { c: -2, k: 2, by: 1 }, { c: 2, k: 4, by: 3 }, { c: 5, k: 0, by: 1 }, { c: -5, k: 0, by: 3 }];
     const m = mode === 'menu' || s.phase === 'lobby';
-    if (mode === 'menu' && !pick) return Art.room(cv, t);
-    (m ? Art : Seesaw).draw(m ? cv : cg, { time: t, u, next: m ? null : C.HIGH, items: m ? demo : v.items, ang: m ? Math.sin(t * 1.4) * .35 : v.ang + (v.bump && t - v.bump < .5 ? Math.sin((t - v.bump) * 30) * .12 * (1 - (t - v.bump) * 2) : 0), val: m ? Math.sin(t * 1.4) * 7 : val, lim: m ? 20 : lim,
+    if (place !== 'seesaw') { if (place === 'list') Seesaw.draw($('pv'), { time: t, items: demo, ang: Math.sin(t * 1.4) * .35, val: 0, lim: 20, craneCol: null, cover: true }); return Hub.draw($('maze'), t); }
+    Seesaw.draw(cg, { time: t, bare: m, u: m && mode !== 'menu' ? null : u, items: m ? demo : v.items, ang: m ? Math.sin(t * 1.4) * .35 : v.ang + (v.bump && t - v.bump < .5 ? Math.sin((t - v.bump) * 30) * .12 * (1 - (t - v.bump) * 2) : 0), val: m ? Math.sin(t * 1.4) * 7 : val, lim: m ? 20 : lim,
       craneCol: m && mode !== 'menu' ? null : col, k, wait: !live || !mine(), fall: v.fall, boom: go && !m ? { t: t - v.boom.t0, side: v.boom.side } : null, shake: go && !m && t - v.boom.t0 < .4 });
   }
   const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-  menu(); if (room.length === 4) { pick = true; history.replaceState(null, '', location.pathname + '?room=' + room + (Net.blocked ? '' : '')); lobbyForm(room); }
+  if (room.length === 4) { menu(); history.replaceState(null, '', location.pathname + '?room=' + room); lobbyForm(room); } else go('home');
   frame();
   window.__dg = { get s() { return s; }, get v() { return v; }, C, press };
 })();
