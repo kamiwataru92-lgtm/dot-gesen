@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ドットゲーセン</title>
+<meta name="claude:search" content="ドット絵のゲームセンター風メニューから遊ぶミニゲーム集。最初のゲームはシーソーで、なめらかなイラストのシーソーに動物や家電の重りを順番に落とし、傾けすぎて崩した人の負け。CPU戦、1台での交代プレイ、リンクで集まる2〜4人のオンライン対戦がある。">
+<meta name="description" content="シーソーに重りを乗せて、崩したら負け。友達とリンクで対戦できるミニゲーム集。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="cab">
+  <header class="marquee"><h1>ドットゲーセン</h1></header>
+  <main class="bezel">
+    <div class="screen">
+      <canvas id="cg" role="img" aria-label="シーソー" hidden></canvas>
+      <canvas id="cv" width="208" height="208" role="img" aria-label="ドット絵のゲームセンター"></canvas>
+      <p id="msg" aria-live="polite"></p>
+    </div>
+    <ul id="who" hidden></ul>
+  </main>
+  <section class="panel" id="panel"></section>
+  <footer class="foot"><button id="snd" type="button"></button><button id="help" type="button">あそびかた</button><button id="quit" type="button" hidden>やめる</button></footer>
+</div>
+<dialog id="how">
+  <h2>シーソー</h2>
+  <p>順番に重りを落とします。シーソーを崩した人の負けです。</p>
+  <ul>
+    <li>動くクレーンを見て、ボタンで落とします。</li>
+    <li>重いもの、端に置いたものほど大きく傾きます。</li>
+    <li>メーターが赤まで振り切れると崩れます。</li>
+    <li>1列に積めるのは3つまで。4つ目で崩れます。</li>
+    <li>10個乗るごとにネジがゆるみ、崩れやすくなります。</li>
+  </ul>
+  <div id="book"></div>
+  <form method="dialog"><button class="key">とじる</button></form>
+</dialog>
+<script src="js/core.js"></script>
+<script src="js/art.js"></script>
+<script src="js/seesaw.js"></script>
+<script src="js/net.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
