@@ -61,6 +61,6 @@
     return c;
   }
   const fresh = () => ({ phase: 'lobby', players: [], items: [], last: null, loser: null, why: '', turn: 0, tk: 0, seed: 1 });
-  root.Core = { KINDS, SIDE, HIGH, COLS, rnd, kind, limit, tilt, height, crane, craneU, judge, alive, nextTurn, start, drop, think, fresh };
+  root.Core = { KINDS, SIDE, HIGH, COLS, rnd, kind, limit, tilt, height, crane, craneU, judge, alive, nextTurn, start, drop, think, fresh, move: drop };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);
