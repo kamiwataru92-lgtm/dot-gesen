@@ -33,10 +33,10 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 .card.gomoku { background: #7a1f1f; color: #fff3da; font-family: "Yuji Syuku", "Hiragino Mincho ProN", "Noto Serif JP", serif; border-color: #b98a4a; }
 .card.gomoku i { background:
   radial-gradient(circle 12px at 50% 50%, #505050, #111 11px, #0000 12px) 50% 50% / 25px 25px no-repeat,
-  radial-gradient(circle 12px at 50% 50%, #505050, #111 11px, #0000 12px) calc(50% + 28px) calc(50% + 28px) / 25px 25px no-repeat,
+  radial-gradient(circle 12px at 50% 50%, #ff8a6c, #d63a26 11px, #0000 12px) calc(50% + 28px) calc(50% + 28px) / 25px 25px no-repeat,
   radial-gradient(circle 12px at 50% 50%, #505050, #111 11px, #0000 12px) calc(50% - 28px) calc(50% - 28px) / 25px 25px no-repeat,
   radial-gradient(circle 12px at 50% 50%, #fff 5px, #e0d6c2 11px, #0000 12px) calc(50% + 28px) 50% / 25px 25px no-repeat,
-  radial-gradient(circle 12px at 50% 50%, #fff 5px, #e0d6c2 11px, #0000 12px) 50% calc(50% - 28px) / 25px 25px no-repeat,
+  radial-gradient(circle 12px at 50% 50%, #7fb0ee, #2c62b4 11px, #0000 12px) 50% calc(50% - 28px) / 25px 25px no-repeat,
   repeating-linear-gradient(90deg, #4a2c0f 0 1.5px, #0000 0 28px) 50% 0 / 280px 100%,
   repeating-linear-gradient(#4a2c0f 0 1.5px, #0000 0 28px) 0 50% / 100% 280px, #dba658; }
 .neon .coin { font: 400 15px "Press Start 2P", monospace; color: #fff; }
@@ -139,3 +139,27 @@ dialog .key { background: #ff6b57; color: #fff; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 
 .panel .gain { align-self: center; padding: 3px 18px; border-radius: 99px; background: #ffe14a; }
+
+/* ==== 五目並べ：碁盤と和風 ==== */
+.go { --ink: #fff3da; background: #5a1414; color: var(--ink); color-scheme: dark; font: 400 17px/1.6 "Yuji Syuku", "Hiragino Mincho ProN", "Noto Serif JP", serif; }
+.go :focus-visible { outline: 3px solid #ffe14a; outline-offset: 2px; }
+.go .cab { background: #7a1f1f; }
+.go .screen, .go.play .screen { width: min(100%, 50dvh); max-height: none; margin: auto; background: #e2b066; }
+.go.play .screen { width: min(100%, 100dvh - 240px); }
+.go.play .screen canvas { touch-action: none; }
+.go #msg { background: #fff8e8; color: #4a1810; border: 2px solid #b98a4a; border-radius: 4px; box-shadow: 0 4px 0 #4a1a0a50; }
+.go #who { padding-top: 10px; }
+.go #who li { border-radius: 4px; background: #5a1414; }
+.go #who li.now { background: #fff3da; color: #3a1410; box-shadow: 0 0 0 3px #e0ae52; }
+.go #who b::before { width: 13px; height: 13px; margin-right: 5px; vertical-align: -1px; box-shadow: 0 0 0 1.5px #cdb48a; }
+.go .key { border-radius: 4px; background: #fff3da; color: #4a1810; box-shadow: 0 4px 0 #3d0c0c; }
+.go .key.main { background: #e0ae52; color: #3a1410; box-shadow: 0 4px 0 #8a5f1c; }
+.go .key:disabled { background: #5a1414; color: #e6cfae; box-shadow: none; }
+.go .key.sub { background: none; box-shadow: none; color: var(--ink); }
+.go .cap { white-space: pre-line; line-height: 1.45; }
+.go .cap::first-line { font-size: 20px; }
+.go .panel .head { font-size: 30px; line-height: 1.25; }
+.go .panel .gain { color: #3a1410; }
+.go input { color: #3a1410; background: #fff8e8; border-radius: 4px; }
+.go dialog { background: #fff8e8; color: #3a1410; border-radius: 6px; }
+.go dialog .key { background: #7a1f1f; color: #fff3da; }

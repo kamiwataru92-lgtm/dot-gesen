@@ -6,7 +6,7 @@
   let lib, client;
   const load = () => lib || (lib = new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'vendor/supabase.js'; s.onload = ok; s.onerror = () => { lib = null; ng(new Error('load')); }; document.head.append(s); }));
 
-  // on(メッセージ) / status(true|false)
+  // code は「ゲーム名-部屋の番号」。on(メッセージ) / status(true|false)
   async function open(code, on, status) {
     const got = m => { if (m && typeof m === 'object') on(m); };
     if (test) {
@@ -19,7 +19,7 @@
     const join = () => {
       if (dead) return; clearTimeout(timer);
       if (ch) client.removeChannel(ch);
-      const me = ch = client.channel('dot-gesen-seesaw-' + code, { config: { broadcast: { self: false } } });
+      const me = ch = client.channel('dot-gesen-' + code, { config: { broadcast: { self: false } } });
       me.on('broadcast', { event: 'm' }, e => { if (me === ch) got(e.payload); }).subscribe(st => {
         if (me !== ch || dead) return;
         up = st === 'SUBSCRIBED'; status(up);
