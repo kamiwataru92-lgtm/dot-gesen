@@ -5,15 +5,17 @@
   const HASH = 'c97ab34235d176b8f29e1af44b16b0227288164d78e0bf44c96cc88719f8744d';
   const KEY = 'dg-gate', local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !new URLSearchParams(location.search).has('lock');      // 手元の動作確認では鍵をかけない
   const get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, tidy = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
-  let key = '', tag = '', opened = false;
+  let key = '', lockKey = null, tag = '', opened = false;
   async function check(k) {
     const m = await crypto.subtle.importKey('raw', new TextEncoder().encode(k), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('dot-gesen-gate'), iterations: 300000 }, m, 384);
     const h = Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join(''); return h.slice(0, 64) === HASH ? h.slice(64) : '';
   }
   function start(k, t) {
-    if (opened) return; opened = true; key = k; tag = t; document.getElementById('lock').hidden = true; document.getElementById('hub').hidden = false;
+    if (opened) return; opened = true; key = k; tag = t; document.getElementById('lock').hidden = true;
+    // ゲームの画面は、全部読み込んでから js/main.js が出す（読み込み中に押したボタンが無視されないように）
+    const w = document.createElement('p'); w.id = 'wait'; w.setAttribute('role', 'status'); w.textContent = '読み込み中…'; document.body.append(w);
     if (k) history.replaceState(null, '', location.pathname + location.search + '#k=' + k);      // アドレスに残しておくと、ホーム画面に追加したものでもそのまま開ける
-    document.querySelectorAll('script[type="text/game"]').forEach(s => { const n = document.createElement('script'); n.async = false; n.src = s.dataset.src; document.body.append(n); });
+    let bad = false; const all = [...document.querySelectorAll('script[type="text/game"]')]; all.forEach((s, i) => { const n = document.createElement('script'); n.async = false; n.src = s.dataset.src; if (i === all.length - 1) n.onload = () => { if (!bad) w.remove(); }; n.onerror = () => { bad = true; w.textContent = '読み込めませんでした。電波を確かめて、開き直してください。'; }; document.body.append(n); });
   }
   async function enter(k) {
     k = tidy(k); if (!k) return false; const o = get(); if (o.h === HASH && o.k === k && o.t) { start(k, o.t); return true; }
@@ -27,6 +29,12 @@
     f.onsubmit = async ev => { ev.preventDefault(); e.textContent = '確かめています…'; let ok = false; try { ok = await enter(i.value); } catch (x) { console.warn(x); } if (!ok) { e.textContent = '合言葉が違います'; i.select(); } };
     addEventListener('hashchange', () => { if (!opened) enter(fromUrl()); });
   }
-  window.Gate = { get tag() { return tag; }, get hash() { return key ? '#k=' + key : ''; } };
+  // 合言葉で暗号化したファイルを開く（作るのは tools/photo.js）。合言葉がなければ null
+  async function unseal(url) {
+    if (!key) return null; const r = await fetch(url); if (!r.ok) throw new Error('load'); const d = new Uint8Array(await r.arrayBuffer()), e = new TextEncoder();
+    lockKey = lockKey || crypto.subtle.importKey('raw', e.encode(key), 'PBKDF2', false, ['deriveKey']).then(m => crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('dot-gesen-photo'), iterations: 300000 }, m, { name: 'AES-GCM', length: 256 }, false, ['decrypt']));
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.subarray(0, 12) }, await lockKey, d.subarray(12));
+  }
+  window.Gate = { unseal, get tag() { return tag; }, get hash() { return key ? '#k=' + key : ''; } };
   boot();
 })();

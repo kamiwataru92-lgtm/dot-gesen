@@ -39,7 +39,7 @@
     if (to === 'gacha') { GachaUI.open(); Wallet.open(); } GachaUI.coins();
     ['home', 'list', 'friends'].forEach(i => { $(i).hidden = i !== to; }); if (to === 'friends') Friends.open(); else Friends.close(); scrollTo(0, 0);
   }
-  document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { beep(520, .06, 780); go(b.dataset.go); if (b.id === 'myicon') GachaUI.book(); }; });
+  document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { beep(520, .06, 780); if (b.id === 'myicon') Admin.tap(() => { if (place === 'home') { go('gacha'); GachaUI.book(); } }); else go(b.dataset.go); }; });
   function pick(id) {
     G = games[id]; C = G.core; $('cg').setAttribute('aria-label', G.title);
     document.querySelectorAll('[data-how]').forEach(e => { e.hidden = e.dataset.how !== id; });
@@ -55,7 +55,7 @@
   const player = (id, name, x) => Object.assign({ id, name, loss: 0, win: 0 }, x);
   const CPU = ['CPUポチ', 'CPUタマ', 'CPUハナ'];
   function solo() {
-    const go = n => { s.players = [player(me, clean(mem.get('name')) || 'あなた', { eq: GachaUI.eq() }), ...CPU.slice(0, n).map((c, i) => player('c' + (i + 1), c, { cpu: 1 }))]; play(); };
+    const go = n => { s.players = [player(me, clean(mem.get('name')) || 'あなた', { eq: GachaUI.eq(), ic: GachaUI.icon() }), ...CPU.slice(0, n).map((c, i) => player('c' + (i + 1), c, { cpu: 1 }))]; play(); };
     if (G.cpus.length === 1) return go(G.cpus[0]);
     say('相手は何人？'); panel(...G.cpus.map(n => key('CPU ' + n + '人', () => go(n), true, G.rule(n + 1))), key('もどる', () => menu()));
   }
@@ -80,14 +80,14 @@
   let myName = '';
   async function connect(c, n, asHost) {
     reset(); mode = 'online'; online = true; host = asHost; code = c; myName = n; joinAt = hostAt = Date.now(); note = 'つないでいます…'; $('quit').hidden = false;
-    if (host) { s.players = [player(me, n, { eq: GachaUI.eq() })]; s.open = mem.get('open') !== '0'; }
+    if (host) { s.players = [player(me, n, { eq: GachaUI.eq(), ic: GachaUI.icon() })]; s.open = mem.get('open') !== '0'; }
     view();
     try {
       const l = await Net.open(G.id + '-' + c, receive, ok => { note = ok ? '' : 'つなぎ直しています…'; if (ok) hello(); sig = ''; view(); });
       if (code !== c) return l.close(); link = l;
     } catch { menu('オンラインにつながりませんでした。電波を確かめて、もう一度試してください。'); }
   }
-  const hello = () => { if (!link) return; if (host) link.send({ t: 'st', s: G.wire ? G.wire(s) : s, code }); else link.send({ t: 'hi', id: me, name: myName, eq: GachaUI.eq() }); };
+  const hello = () => { if (!link) return; if (host) link.send({ t: 'st', s: G.wire ? G.wire(s) : s, code }); else link.send({ t: 'hi', id: me, name: myName, eq: GachaUI.eq(), ic: GachaUI.icon() }); };
   // 状態を変えたら必ず呼ぶ
   function push() { if (online && host) hello(); view(); }
 
@@ -108,8 +108,8 @@
     if (m.t === 'hi') {
       if (i >= 0) { if (s.players[i].out) { delete s.players[i].out; push(); } else hello(); return; }
       if (s.players.length + wait.length >= 4 && !wait.some(p => p.id === id)) return link.send({ t: 'full', id });
-      if (s.phase === 'lobby') { s.players.push(player(id, clean(m.name) || 'ゲスト', { eq: skin(m.eq) })); beep(700, .1, 1100); return push(); }
-      if (!wait.some(p => p.id === id)) wait.push(player(id, clean(m.name) || 'ゲスト', { eq: skin(m.eq) })); hello();
+      if (s.phase === 'lobby') { s.players.push(player(id, clean(m.name) || 'ゲスト', { eq: skin(m.eq), ic: m.ic | 0 })); beep(700, .1, 1100); return push(); }
+      if (!wait.some(p => p.id === id)) wait.push(player(id, clean(m.name) || 'ゲスト', { eq: skin(m.eq), ic: m.ic | 0 })); hello();
     }
     if (m.t === 'drop' && i === s.turn && m.tk === s.tk) act(m.c);
   }
@@ -147,7 +147,8 @@
     document.body.classList.toggle('play', mode !== 'menu' && s.phase !== 'lobby');
     if (s.phase === 'lobby') G.idle();
     const w = $('who'), shown = G.shown() || s; w.hidden = mode === 'menu' || !s.players.length;
-    w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out || (G.down && G.down(p)) ? ' out' : '')); l.style.setProperty('--c', G.color(p, i)); l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : G.stat(p))); return l; }));
+    w.classList.toggle('many', s.players.length > 2);
+    w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out || (G.down && G.down(p)) ? ' out' : '')); l.style.setProperty('--c', G.color(p, i)); if (Number.isInteger(p.ic)) { const c = el('canvas'); c.width = c.height = 96; Icons.draw(c.getContext('2d'), p.ic, 0, 0, 96); l.append(c); l.classList.add('ic'); } l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : G.stat(p))); return l; }));
     const g = [mode, s.phase, G.busy(), s.players.length, mine(), note, pressed, host, s.open, Friends.on(), G.sig()].join(); if (g === sig || mode === 'menu') return; sig = g;
     if (s.phase === 'lobby') return lobby();
     if (s.phase === 'over' && !G.busy()) return over();
@@ -185,6 +186,7 @@
   };
   const games = Object.fromEntries(Object.entries(Games).map(([id, make]) => [id, make(A)]));
 
+  addEventListener('dg-photo', () => { if (mode !== 'menu') view(); });
   function frame() {
     requestAnimationFrame(frame); const t = now();
     if (place === 'gacha') return GachaUI.frame(t);
