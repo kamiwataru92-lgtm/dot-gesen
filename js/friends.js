@@ -105,7 +105,7 @@
   function info(f) {
     const s = st[f.id], at = s && s.at && s.at.toMillis ? s.at.toMillis() : 0; if (!s || Date.now() - at > FRESH) return { t: 'オフライン', o: 0 };
     const g = s.st !== 'on' && App.title(s.game); if (!g || !/^[A-Z]{4}$/.test(s.code)) return { t: 'オンライン', o: 1 };
-    const full = s.n >= 4; return { t: g + ' ' + s.n + '/4人　' + (full ? '満員' : s.st === 'room' ? '待機中' : '対戦中'), o: 2, join: full ? null : s, later: s.st === 'play' };
+    const max = App.max(s.game), full = s.n >= max; return { t: g + ' ' + s.n + '/' + max + '人　' + (full ? '満員' : s.st === 'room' ? '待機中' : '対戦中'), o: 2, join: full ? null : s, later: s.st === 'play' };
   }
   function nameForm() {
     const w = mk('div', 'fbox'), l = mk('label', '', 'ゲームで使う名前（8文字まで）'), i = mk('input'), e = mk('p'); i.id = 'fnm'; i.maxLength = 8; i.autocomplete = 'off'; i.value = my.name || mem.get('name') || ''; l.append(i);
