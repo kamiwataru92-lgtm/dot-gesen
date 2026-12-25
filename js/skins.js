@@ -1,4 +1,4 @@
-// 重りの絵。原点は底の中央、幅27・高さ25くらい。SKINS[k][n] が js/gacha.js の k と n に対応する
+// 重りの絵柄。重りは長方形で、ガチャの絵柄をえらぶと、その絵が貼られる。原点は底の中央、幅27・高さ25くらい。SKINS[k][n] が js/gacha.js の k と n に対応する
 (function () {
   const INK = '#24405a'; let g;
   const rr = (c, x, y, w, h, r) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
@@ -36,10 +36,18 @@
       () => { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; line('#ffb400', 1.6, [Math.cos(a) * 9.4, -17.5 + Math.sin(a) * 9.4], [Math.cos(a) * 11.6, -17.5 + Math.sin(a) * 11.6]); } el('#ffb400', 0, -17.5, 9.4); el('#fff1a8', 0, -17.5, 7.9); buddha('#ffcf3a', '#e59a00', '#d98c00', '#ff4f6d')(); star(12, -8, 3.2); star(-12.5, -12, 2.6); }]
   ];
   const draw = (ctx, k, n) => { g = ctx; (SKINS[k][n] || SKINS[k][0])(); };
+  // 長方形の重り。原点は真ん中。n が 0 なら無地、team は持ち主の色
+  const FACE = [['#ffe08a', '#e3b440'], ['#a8dcf5', '#64aed6'], ['#b7e3a1', '#79b862'], ['#ffb59a', '#e27d5c'], ['#c9b6f0', '#9378cf']];
+  function block(k, n, team) {
+    const { bw, bh, w } = Core.KINDS[k], x = -bw / 2, y = -bh / 2, [a, b] = FACE[k]; rr(INK, x, y, bw, bh, 2.5); rr(b, x + 1.5, y + 1.5, bw - 3, bh - 3, 1.5); rr(a, x + 1.5, y + 1.5, bw - 3, bh - 6, 1.5);
+    const cx = n ? bw / 2 - 10 : 0; if (team) rr(team, x + 1.5, y + 1.5, 4, bh - 3, [1.5, 0, 0, 1.5]);
+    if (n) { const z = (bh - 4) / 28; g.save(); g.translate(k ? -bw * .12 : -3, bh / 2 - 2.5); g.scale(z, z); SKINS[k][n](); g.restore(); }
+    g.fillStyle = INK; g.font = `900 ${n ? 12 : 14}px "M PLUS Rounded 1c",sans-serif`; g.textAlign = 'center'; g.fillText(w, n && !k ? 8 : cx, n ? 4.5 : 5);
+  }
   // 1つだけの絵。shadow: 未入手の影絵
   function icon(cv, k, n, shadow) {
-    cv.width = 108; cv.height = 102; const c = cv.getContext('2d'); c.setTransform(3, 0, 0, 3, 54, 92); draw(c, k, n);
+    cv.width = 108; cv.height = 102; const c = cv.getContext('2d'); if (n) { c.setTransform(3, 0, 0, 3, 54, 92); draw(c, k, n); } else { g = c; c.setTransform(1.4, 0, 0, 1.4, 54, 58); block(k, 0); }
     if (shadow) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#c3cbd6'; c.fillRect(0, 0, 108, 102); }
   }
-  window.Skins = { use: c => { g = c; }, draw, icon, rr, el, poly, line };
+  window.Skins = { use: c => { g = c; }, draw, block, icon, rr, el, poly, line };
 })();

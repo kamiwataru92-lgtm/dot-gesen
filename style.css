@@ -219,3 +219,8 @@ dialog .key { background: #ff6b57; color: #fff; }
 #hud p { padding: 3px 16px; border-radius: 99px; background: #fff6d8e6; text-align: center; } #hud p:empty { display: none; }
 #ms.on { background: #26324a; color: #ffd84a; } #tell { font-size: 19px; }
 .sp .panel p { white-space: pre-line; }
+
+/* シーソー：なぞって動かし、回して、落とす */
+.sw.play .screen canvas { touch-action: none; }
+.drop { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; }
+.drop .key { justify-self: end; width: 84px; min-height: 64px; }

@@ -7,7 +7,7 @@
 <meta name="claude:search" content="黒い画面にネオンが光るレトロなゲームセンター。GAME CENTERのロゴからPLAYでゲーム一覧、ガチャガチャの画面へ進む。ゲームは、重りを順番に落として崩した人の負けになるシーソーと、白黒朱藍の石で4人まで遊べる五目並べ。CPU戦、1台での交代プレイ、リンクで集まる2〜4人のオンライン対戦がある。オンライン対戦でもらったコインで、重りの着せかえガチャ（R・SR・SSR、天井あり）が引ける。">
 <meta name="description" content="友達とリンクで集まって遊べるミニゲーム集。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&display=swap">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body class="neon">
 <div id="hub">
@@ -56,7 +56,7 @@
     <p class="how" id="need">オンライン対戦でコインがもらえます<br>勝つと30枚、負けても10枚</p>
     <div class="links"><button type="button" id="toBook">コレクション</button><button type="button" id="toRate">提供割合</button></div>
   </main>
-  <main id="gBook" hidden><h2>コレクション <small id="gotN"></small></h2><p>持っている重りをえらぶと、シーソーで使えます。強さは変わりません。</p><div id="shelf"></div><button type="button" class="wide" id="bookBack">ガチャへもどる</button></main>
+  <main id="gBook" hidden><h2>コレクション <small id="gotN"></small></h2><p>持っている絵柄をえらぶと、シーソーの重りに貼られます。強さは変わりません。</p><div id="shelf"></div><button type="button" class="wide" id="bookBack">ガチャへもどる</button></main>
   <div id="pull" hidden>
     <canvas id="pc" aria-hidden="true"></canvas>
     <div id="cap1" aria-live="polite"></div>
@@ -70,11 +70,11 @@
     <h2>シーソー</h2>
     <p>順番に重りを落とします。シーソーを崩した人の負けです。</p>
     <ul>
-      <li>動くクレーンを見て、ボタンで落とします。</li>
-      <li>重いもの、端に置いたものほど大きく傾きます。</li>
-      <li>メーターが赤まで振り切れると崩れます。</li>
-      <li>1列に積めるのは3つまで。4つ目で崩れます。</li>
-      <li>10個乗るごとにネジがゆるみ、崩れやすくなります。</li>
+      <li>画面を指でなぞって好きな場所を決め、「おとす」で落とします。「回す」で縦と横を変えられます。</li>
+      <li>軸が固いので、少しの偏りでは傾きません。重いものを端に寄せると傾きます。</li>
+      <li>メーターが端まで振り切れると崩れます。</li>
+      <li>重りが1つでも地面に落ちたら負けです。</li>
+      <li>高く積むほど不安定になります。パソコンでは矢印キーで動かし、上キーで回し、スペースキーで落とします。</li>
     </ul>
     <div id="book"></div>
   </section>
@@ -106,22 +106,22 @@
   </section>
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
-<script src="js/core.js?v=9"></script>
-<script src="js/skins.js?v=9"></script>
-<script src="js/gacha.js?v=9"></script>
-<script src="js/seesaw.js?v=9"></script>
-<script src="js/gomoku.js?v=9"></script>
-<script src="js/goban.js?v=9"></script>
-<script src="js/hub.js?v=9"></script>
-<script src="js/gacha-ui.js?v=9"></script>
-<script src="js/net.js?v=9"></script>
-<script src="js/p2p.js?v=9"></script>
-<script src="js/play-seesaw.js?v=9"></script>
-<script src="js/play-gomoku.js?v=9"></script>
-<script src="js/spy.js?v=9"></script>
-<script src="js/forest.js?v=9"></script>
-<script src="js/play-spy.js?v=9"></script>
-<script src="js/friends.js?v=9"></script>
-<script src="js/main.js?v=9"></script>
+<script src="js/core.js?v=10"></script>
+<script src="js/skins.js?v=10"></script>
+<script src="js/gacha.js?v=10"></script>
+<script src="js/seesaw.js?v=10"></script>
+<script src="js/gomoku.js?v=10"></script>
+<script src="js/goban.js?v=10"></script>
+<script src="js/hub.js?v=10"></script>
+<script src="js/gacha-ui.js?v=10"></script>
+<script src="js/net.js?v=10"></script>
+<script src="js/p2p.js?v=10"></script>
+<script src="js/play-seesaw.js?v=10"></script>
+<script src="js/play-gomoku.js?v=10"></script>
+<script src="js/spy.js?v=10"></script>
+<script src="js/forest.js?v=10"></script>
+<script src="js/play-spy.js?v=10"></script>
+<script src="js/friends.js?v=10"></script>
+<script src="js/main.js?v=10"></script>
 </body>
 </html>

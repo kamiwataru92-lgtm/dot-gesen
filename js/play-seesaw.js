@@ -1,70 +1,80 @@
-// シーソーの進行と見せ方
+// シーソーの進行と見せ方。落とした場所だけを送り合い、動きは全員の端末で同じ計算をする
 (window.Games = window.Games || {}).seesaw = A => {
-  const C = Core, { $, el, now, beep } = A, TURN = 12, FALL = .34, SETTLE = .75;
-  // 見た目の状態。items は今シーソーに乗って見えている分
-  const blank = () => ({ tk: 0, items: [], ang: 0, t0: now(), fall: null, boom: null, over: false });
-  let v = blank(), cpuGoal = null, lastSec = 0;
-  C.KINDS.forEach((k, i) => { const d = el('div'), c = el('canvas'); Skins.icon(c, i, 0); d.append(c, el('div', '', k.name), el('div', '', '重さ' + k.w)); $('book').append(d); });
-  const busy = () => v.tk !== A.s.tk;
-  const DEMO = [{ c: -5, k: 1, by: 0 }, { c: -3, k: 0, by: 2 }, { c: -2, k: 2, by: 1 }, { c: 2, k: 4, by: 3 }, { c: 5, k: 0, by: 1 }, { c: -5, k: 0, by: 3 }];
+  const C = Core, { $, el, now, beep } = A, TURN = 20, SPEED = 170;
+  // w: 今見えているシーソー  n: 乗せ終えた数  sim: 動いている途中か  x・r: 落とす場所と向き
+  const blank = () => ({ tk: 0, n: 0, w: C.world(), sim: false, acc: 0, last: now(), t0: now(), hold: 0, end: 0, x: 0, r: 0, goal: null, plan: null, zoom: 1, tall: 0 });
+  let v = blank(), lastSec = 0, keys = {}, drag = null;
+  C.KINDS.forEach((k, i) => { const d = el('div'), c = el('canvas'); Skins.icon(c, i, 0); d.append(c, el('div', '', '重さ' + k.w)); $('book').append(d); });
+  const busy = () => v.tk !== A.s.tk, live = () => A.mode !== 'menu' && A.s.phase === 'play' && !busy(), open = () => live() && A.mine() && A.pressed == null && !$('how').open;
+  const DEMO = [[-95, 3], [88, 4], [-100, 1], [92, 2], [-20, 2], [30, 0], [-92, 0]].reduce((w, [x, k], i) => C.settle(w, { x, k, r: 0, by: i % 4 }), C.world());
+  const kindNow = () => C.kind(A.s.seed, A.s.items.length);
 
+  const caption = left => { const p = A.cur(); return A.note || (A.mine() && !p.here ? 'あなたの番！' : p.name + 'の番') + '　重さ' + C.KINDS[kindNow()].w + (left <= 5 ? '　あと' + Math.max(0, left) : ''); };
   function button() {
-    if ($('btn')) return; A.say(''); const b = el('button', 'big', 'おとす'), c = el('p', '', ''); b.id = 'btn'; b.type = 'button'; c.id = 'cap';
-    b.addEventListener('pointerdown', e => { e.preventDefault(); press(); }); b.onclick = press; A.panel(c, b);
+    if ($('btn')) return; A.say(''); const b = el('button', 'big', 'おとす'), c = el('p', '', ''), t = el('button', 'key', '回す'), d = el('div', 'drop'); b.id = 'btn'; t.id = 'spin'; b.type = t.type = 'button'; c.id = 'cap';
+    b.onclick = press; t.onclick = spin; d.append(t, b); A.panel(c, d);
   }
   function turn() {
-    if (busy()) { A.say(''); if (!$('btn')) button(); $('btn').disabled = true; return; }
-    button(); const p = A.cur(); $('btn').disabled = !A.mine() || A.pressed != null;
-    $('cap').textContent = A.note || (A.mine() && !p.here ? 'あなたの番！' : p.name + 'の番');
+    if (!busy() && A.s.phase === 'play') { button(); const c = caption(99); if ($('cap').textContent !== c) $('cap').textContent = c; } else { A.say(''); if (!$('btn')) button(); }
+    $('btn').disabled = $('spin').disabled = !open();
   }
-  function press() {
-    const s = A.s; if (!$('btn') || busy() || s.phase !== 'play' || !A.mine() || A.pressed != null || $('how').open) return;
-    beep(880, .07, 440); A.choose(C.crane(now() - v.t0, s.items.length, s.seed));
-  }
-  addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && !/INPUT/.test(e.target.tagName) && $('btn') && !$('btn').disabled) { e.preventDefault(); press(); } });
+  function spin() { if (open()) { v.r = v.r ? 0 : 1; beep(600, .06, 900); } }
+  function press() { if (!$('btn') || !open()) return; beep(880, .07, 440); A.choose(C.fix({ x: v.x, r: v.r })); }
+  // 指でなぞった場所に動かす
+  const cv = $('cg'), aim = e => { v.x = Math.max(-C.EDGE, Math.min(C.EDGE, Seesaw.pick(cv, e.clientX, v.zoom))); };
+  const on = () => $('btn') && open();
+  cv.addEventListener('pointerdown', e => { if (!on() || e.button) return; drag = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch { /* なくても動かせる */ } aim(e); });
+  cv.addEventListener('pointermove', e => { if (on() && drag === e.pointerId) aim(e); });
+  ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { drag = null; }));
+  addEventListener('keydown', e => {
+    if (!on() || /INPUT/.test(e.target.tagName)) return;
+    if (/^Arrow(Left|Right)$/.test(e.code)) { keys[e.code] = 1; e.preventDefault(); }
+    if (e.code === 'ArrowUp' && !e.repeat) { e.preventDefault(); spin(); }
+    if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && e.target.id !== 'spin') { e.preventDefault(); press(); }
+  });
+  addEventListener('keyup', e => { delete keys[e.code]; }); addEventListener('blur', () => { keys = {}; });
 
+  function ready(t) { v.tk = A.s.tk; v.t0 = t; v.x = v.r = 0; v.goal = v.plan = null; drag = null; A.refresh(); if (A.s.phase === 'play' && A.mine()) beep(660, .08, 990); }
   function frame(t) {
-    const s = A.s, { mode, host, online } = A;
-    // 新しい状態が来たら、落ちる動きを見せてから追いつく
-    if (s.phase !== 'lobby' && busy() && !v.fall && !v.hold) {
-      A.pressed = cpuGoal = null;
-      if (s.last && s.items.length === v.items.length + 1) { v.fall = { k: s.last.k, c: s.last.c, by: s.last.by, t0: t, p: 0 }; v.shown = { phase: 'play', turn: s.last.by }; }
-      else { const o = s.phase === 'over'; v.items = s.items.slice(); v.boom = null; v.over = o; if (o) v.boom = { t0: t - 2, side: Math.sign(C.tilt(s.items)) || 1 }; v.tk = s.tk; v.t0 = t; v.shown = null; }
-      A.refresh();
+    const s = A.s, dt = Math.min(.1, t - v.last); v.last = t;
+    // 新しい重りが来たら、落ちて落ち着くまでを見せてから次の番へ
+    if (s.phase !== 'lobby' && busy() && !v.sim) {
+      A.pressed = null;
+      if (s.last && s.items.length === v.n + 1) { v.w = C.add(C.copy(v.w), s.items[v.n]); v.n++; v.sim = true; v.acc = 0; v.end = 0; v.hit = false; A.refresh(); }
+      else { v.w = C.copy(C.build(s.items)); v.n = s.items.length; if (v.w.broken) for (let i = 0; i < 110; i++) C.step(v.w); ready(t); }
     }
-    if (v.fall) {
-      v.fall.p = Math.min(1, (t - v.fall.t0) / FALL);
-      if (v.fall.p === 1) {
-        const f = v.fall; v.items = v.items.concat({ k: f.k, c: f.c, by: f.by }); v.fall = null; v.hold = t + SETTLE; v.bump = t;
-        if (s.phase === 'over' && s.items.length === v.items.length) { v.boom = { t0: t + .3, side: Math.sign(C.tilt(v.items)) || Math.sign(f.c) }; v.hold = t + 1.7; beep(300, .9, 40, 'sawtooth', .3, .08); beep(120, .5, 30, 'square', .5, .08); }
-        else { beep(200 - f.k * 25, .12, 70, 'square', 0, .08); if (C.limit(v.items.length) < C.limit(v.items.length - 1)) { A.say('ネジがゆるんだ！'); beep(900, .1, 500, 'square', .2); beep(700, .1, 300, 'square', .35); v.hold = t + 1.3; } }
+    if (v.sim) {
+      v.acc += dt; let done = false;
+      while (v.acc >= C.DT && !done) {
+        v.acc -= C.DT; const b = v.w.b[v.w.b.length - 1], was = v.w.broken, vy = b.vy; done = C.run(v.w);
+        if (!v.hit && vy > 60 && b.vy < vy * .6) { v.hit = true; beep(210 - b.k * 28, .13, 60, 'square', 0, .09); }
+        if (v.w.broken && !was) { v.end = t + 1.8; beep(300, .9, 40, 'sawtooth', 0, .08); beep(120, .5, 30, 'square', .2, .08); }
       }
+      if (done || (v.end && t > v.end)) { v.sim = false; if (s.items.length === v.n || s.phase === 'lobby') ready(t); }
     }
-    if (v.hold && t >= v.hold) { v.hold = 0; if (s.items.length <= v.items.length || s.phase === 'lobby') { v.tk = s.tk; v.shown = null; v.t0 = t; } A.refresh(); if (s.phase === 'play' && !busy() && A.mine()) beep(660, .08, 990); }
-    const lim = C.limit(v.items.length), val = C.tilt(v.items), go = v.boom && t > v.boom.t0;
-    v.ang += ((go ? v.boom.side * 1.5 : Math.max(-1.2, Math.min(1.2, val / lim))) - v.ang) * .16;
-    const live = mode !== 'menu' && s.phase === 'play' && !busy(); let col = null, k = null, u = null;
-    if (live) {
-      const p = A.cur(), el_ = t - v.t0; u = A.pressed != null ? C.COLS.indexOf(A.pressed) + .5 : C.craneU(el_, s.items.length, s.seed); col = C.COLS[Math.min(11, Math.floor(u))]; k = C.kind(s.seed, s.items.length);
-      if (host && p.cpu) { if (cpuGoal == null) cpuGoal = C.think(s, Math.random); if (el_ > 1 && col === cpuGoal) A.act(col); }
-      const left = Math.ceil(TURN - el_);
-      if (A.mine() && A.pressed == null) { if (left <= 5 && left !== lastSec && left > 0) beep(500, .05); if ($('cap')) $('cap').textContent = A.note || (p.here ? p.name + 'の番' : 'あなたの番！') + (left <= 5 ? ' あと' + Math.max(0, left) : ''); if (el_ > TURN) press(); }
-      else if (online && host && el_ > TURN + 4) A.act(col);      // 反応がない人の分は審判が落とす
-      lastSec = left;
-    } else if (v.fall) { col = v.fall.c; u = C.COLS.indexOf(col) + .5; }
-    else if (mode === 'menu') { col = C.crane(t, 0, 7); k = Math.floor(t / 3) % 5; }
-    const m = mode === 'menu' || s.phase === 'lobby', sway = Math.sin(t * 1.4);
-    Seesaw.draw($('cg'), { skins: m ? [] : s.players.map(p => p.eq || []), who: v.fall ? v.fall.by : s.turn, time: t, bare: m, u: m && mode !== 'menu' ? null : u, items: m ? DEMO : v.items, ang: m ? sway * .35 : v.ang + (v.bump && t - v.bump < .5 ? Math.sin((t - v.bump) * 30) * .12 * (1 - (t - v.bump) * 2) : 0), val: m ? sway * 7 : val, lim: m ? 20 : lim,
-      craneCol: m && mode !== 'menu' ? null : col, k, wait: !live || !A.mine(), fall: v.fall, boom: go && !m ? { t: t - v.boom.t0, side: v.boom.side } : null, shake: go && !m && t - v.boom.t0 < .4 });
+    const menu = A.mode === 'menu' || s.phase === 'lobby', L = live(); let mark = null;
+    if (L) {
+      const p = A.cur(), past = t - v.t0, left = Math.ceil(TURN - past);
+      if (A.host && p.cpu) {
+        if (!v.goal) { v.plan = v.plan || C.plan(s, Math.random); v.goal = v.plan.next(); }
+        else { const d = v.goal.x - v.x, m = SPEED * dt; v.x += Math.max(-m, Math.min(m, d)); if (past > .5) v.r = v.goal.r; if (Math.abs(d) < 1 && past > 1) A.act(v.goal); }
+      } else if (open()) {
+        const d = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (d) v.x = Math.max(-C.EDGE, Math.min(C.EDGE, v.x + d * SPEED * dt));
+        if (left !== lastSec) { if (left <= 5 && left > 0) beep(500, .05); if ($('cap')) $('cap').textContent = caption(left); } if (past > TURN) press();
+      } else if (A.online && A.host && past > TURN + 4) A.act({ x: 0, r: 0 });      // 反応がない人の分は審判が落とす
+      lastSec = left; const c = A.pressed || v; mark = { x: c.x, r: c.r, k: kindNow(), by: s.turn };
+    }
+    const w = menu ? DEMO : v.w, want = v.w.broken ? v.zoom : Seesaw.fit(w); v.zoom += (want - v.zoom) * Math.min(1, dt * 5);
+    Seesaw.draw(cv, { w, time: t, zoom: menu ? 1 : v.zoom, aim: mark, look: L && A.mine(), bare: menu, skins: menu ? [] : s.players.map(p => p.eq || []), shake: v.sim && v.end && v.end - t > 1.4 });
   }
   return {
     id: 'seesaw', title: 'シーソー', lead: '崩したら負け！', look: 'sw', core: C, cpus: [2], soloText: 'CPU 2人と対戦', rule: () => '',
-    color: (p, i) => Seesaw.TEAM[i], stat: p => '負け ' + p.loss, valid: () => true,
-    reset: () => { v = blank(); cpuGoal = null; }, busy, sig: () => '', shown: () => busy() && v.shown,
+    color: (p, i) => Seesaw.TEAM[i], stat: p => '負け ' + p.loss,
+    valid: s => s.items.length < 300 && s.items.every(i => i && Number.isFinite(i.x) && C.KINDS[i.k]),
+    reset: () => { v = blank(); keys = {}; drag = null; }, busy, sig: () => '', shown: () => busy() && A.s.last && v.n >= A.s.items.length - 1 && { phase: 'play', turn: A.s.last.by },
     arrived: () => { if (A.s.tk < v.tk) v.tk = -1; },
-    idle: () => { if (busy()) { v.tk = A.s.tk; v.items = []; v.boom = v.fall = null; v.over = false; } },
-    turn, frame,
-    preview: (cv, t) => Seesaw.draw(cv, { time: t, items: DEMO, ang: Math.sin(t * 1.4) * .35, val: 0, lim: 20, craneCol: null, cover: true }),
-    result: () => { const s = A.s, p = s.players[s.loser] || { name: '？' }; return { msg: (s.why === 'stack' ? '積みすぎ！\n' : '崩れた！\n') + p.name + 'の負け', text: s.items.length - 1 + '個まで乗りました', next: p.name + 'から始まります', won: i => i !== s.loser }; }
+    idle: () => { if (busy()) { const tk = A.s.tk; v = blank(); v.tk = tk; } },
+    turn, frame, preview: (c, t) => Seesaw.draw(c, { w: DEMO, time: t, cover: true }),
+    result: () => { const s = A.s, p = s.players[s.loser] || { name: '？' }; return { msg: (s.why === 'fall' ? '重りが落ちた！\n' : '傾きすぎた！\n') + p.name + 'の負け', text: s.items.length - 1 + '個まで乗りました', next: p.name + 'から始まります', won: i => i !== s.loser }; }
   };
 };
