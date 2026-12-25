@@ -25,12 +25,13 @@
   }
   const lock = f => navigator.locks ? navigator.locks.request('dg-wallet', f) : f();      // 2つのタブで同時に合わせない
   async function sync() {
-    clearTimeout(timer); if (!user) return; if (busy) { again = true; return; } busy = true; show('sync');
+    clearTimeout(timer); if (!user || Admin.on) return; if (busy) { again = true; return; } busy = true; show('sync');
     try { do { again = false; await lock(once); } while (again && user); if (user) show('ok'); }
     catch (e) { if (user) { console.warn(e); show('err'); timer = setTimeout(sync, 60000); } }
     busy = false; if (again && user && state !== 'err') sync();
   }
   function show(s) {
+    if (Admin.on) { $('acT').textContent = '管理者モード：景品は全部使えて、コインは減りません。ふだんのコインと景品は、別に残っています'; $('acct').className = 'ok'; $('acBtn').hidden = false; $('acBtn').textContent = '管理者モードをやめる'; $('acBtn').onclick = Admin.leave; return; }
     state = s; const b = $('acBtn'), T = {
       off: ['コインと景品は、このスマホの中だけにあります', 'つなぐ'], load: ['アカウントを確かめています…'], login: ['ログインすると、コインと景品をアカウントに保存します。追加し直しても、機種を変えても消えません', 'Googleでログインして保存'],
       sync: ['アカウントに保存中…'], ok: ['アカウントに保存しました'], err: ['アカウントに保存できませんでした。コインと景品は、このスマホに残っています', 'もう一度保存する']
@@ -39,7 +40,7 @@
     $('acT').textContent = e || T[0]; $('acct').className = s; b.hidden = !T[1] || (s === 'login' && Friends.account.inApp); b.textContent = T[1] || ''; b.disabled = false;
   }
   $('acBtn').onclick = async () => { SFX(520, .06, 780); $('acBtn').disabled = true; if (state === 'login') { await Friends.account.login(); if (!user) show('login'); } else if (state === 'err') sync(); else open(); };
-  function open() { if (user) sync(); else { show('load'); Friends.account.start().then(() => { if (state === 'load' && Friends.account.failed()) show('off'); }); } }
+  function open() { if (Admin.on) return; if (user) sync(); else { show('load'); Friends.account.start().then(() => { if (state === 'load' && Friends.account.failed()) show('off'); }); } }
   Friends.account.watch(u => { const was = user; user = u; if (!u) { clearTimeout(timer); show('login'); } else if (!was || was.uid !== u.uid) sync(); });
   document.addEventListener('visibilitychange', () => { if (user && state !== 'sync') { clearTimeout(timer); if (!document.hidden) sync(); } });
   addEventListener('online', () => { if (state === 'err') sync(); });

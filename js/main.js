@@ -39,7 +39,7 @@
     if (to === 'gacha') { GachaUI.open(); Wallet.open(); } GachaUI.coins();
     ['home', 'list', 'friends'].forEach(i => { $(i).hidden = i !== to; }); if (to === 'friends') Friends.open(); else Friends.close(); scrollTo(0, 0);
   }
-  document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { beep(520, .06, 780); go(b.dataset.go); if (b.id === 'myicon') GachaUI.book(); }; });
+  document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { beep(520, .06, 780); if (b.id === 'myicon') Admin.tap(() => { if (place === 'home') { go('gacha'); GachaUI.book(); } }); else go(b.dataset.go); }; });
   function pick(id) {
     G = games[id]; C = G.core; $('cg').setAttribute('aria-label', G.title);
     document.querySelectorAll('[data-how]').forEach(e => { e.hidden = e.dataset.how !== id; });

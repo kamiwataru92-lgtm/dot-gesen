@@ -1,12 +1,13 @@
 // ガチャの画面と演出
 (function () {
-  const G = Gacha, $ = i => document.getElementById(i), KEY = 'dg-gacha';
+  const G = Gacha, $ = i => document.getElementById(i), KEY = Admin.on ? 'dg-gacha-admin' : 'dg-gacha';
   const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  let S; try { S = G.fix(JSON.parse(localStorage.getItem(KEY))); } catch { S = G.fresh(); }
+  const read = o => { if (Admin.on) { o = Object.assign({}, o, { coin: 1e9, gift: true, own: Object.assign(Object.fromEntries(G.PRIZES.map(p => [p.id, 1])), o && o.own) }); } return G.fix(o); };      // 管理者は、いつも全部持っている
+  let S; try { S = read(JSON.parse(localStorage.getItem(KEY))); } catch { S = read(null); }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 保存できなくても遊べる */ } }, save = () => { keep(); if (window.Wallet) Wallet.touch(); };
   // ほかのタブで増減したら合わせる
-  const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = G.fix(JSON.parse(o)); } catch { /* 今の値のまま */ } };
-  const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = S.coin.toLocaleString('ja-JP'); });
+  const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = read(JSON.parse(o)); } catch { /* 今の値のまま */ } };
+  const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = Admin.on ? '∞' : S.coin.toLocaleString('ja-JP'); });
   const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff', EPIC: '#ff5a3c', LEGENDARY: '#8ff4ff', MYTHIC: '#fff', USSR: '#ff2a1f' }, top2 = r => G.TOP.includes(r);
   // UR より上の演出：[光の色, ふるえる長さ, 音の数, 紙ふぶき]
   const FX = { USSR: [['#e01010', '#ffe14a'], 3.6, 31, 180], UR: [['#fff', '#ffe14a'], 1.9, 16, 70], EPIC: [['#ff5a3c', '#ffd23f'], 2.3, 19, 90], LEGENDARY: [['#8ff4ff', '#4a7dff'], 2.7, 23, 120], MYTHIC: [['#ff3d9a', '#ffe14a', '#2ee6ff', '#5cf59a', '#c77bff'], 3.6, 31, 180] };
