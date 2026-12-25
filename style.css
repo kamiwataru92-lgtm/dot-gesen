@@ -78,7 +78,8 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 #gBook { padding-top: 16px; } #gBook > p { font-size: 14px; color: #cfcbf0; }
 .gc h2 { font-size: 26px; font-weight: 400; line-height: 1.3; text-shadow: 0 0 3px #fff, 0 0 8px var(--cy), 0 0 20px var(--cy); } .gc h2 small { font: 400 13px "Press Start 2P", monospace; color: var(--ye); text-shadow: none; }
 #shelf { display: grid; gap: 22px; } #shelf h3 { margin: 0 0 8px; font-size: 17px; font-weight: 400; color: var(--pk); text-shadow: 0 0 10px var(--pk); }
-#shelf section > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 12px; padding: 3px; }
+#shelf section > p { margin: 10px 3px 14px; font-size: 14px; line-height: 1.6; color: #cfcbf0; }
+#shelf .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 12px; padding: 3px; }
 .it { --r: #8d88b8; position: relative; display: grid; justify-items: center; align-content: start; padding: 18px 1px 7px; border: 0; border-radius: 0; background: #2a2364; color: #fff; font-size: 11px; line-height: 1.25; text-align: center; box-shadow: 0 -3px var(--r), 0 3px var(--r), -3px 0 var(--r), 3px 0 var(--r); }
 .it canvas { width: 100%; max-width: 60px; aspect-ratio: 108/102; }
 .it u { position: absolute; top: 0; left: 0; padding: 0 5px; font-size: 11px; text-decoration: none; background: var(--r); color: #000; line-height: 1.4; }

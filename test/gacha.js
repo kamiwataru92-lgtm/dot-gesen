@@ -16,8 +16,8 @@ assert.equal(G.fix({ coin: -5, eq: ['x', 4], own: { '1-4': 1, zz: 3 } }).coin, 0
   const M = G.merge, mk = (coin, own = {}, eq = [0, 0, 0, 0, 0, 0], o = {}) => G.fix({ coin, own, eq, ...o });
   let acc = M(null, mk(500, { '0-1': 1 }, [1, 0, 0, 0, 0, 0], { gift: true, miss: 7 }), null); assert.deepEqual([acc.coin, acc.own, acc.eq[0], acc.gift, acc.miss], [500, { '0-1': 1 }, 1, true, 7]);
   const blank = M(acc, G.fresh(), null); assert.deepEqual(blank, acc);      // 入れ直した端末は、そのまま元に戻る
-  const base = acc, a = mk(400, { '0-1': 1, '5-3': 1 }, [1, 0, 0, 0, 0, 3], { gift: true, miss: 8 }), b = mk(530, { '0-1': 2 }, [0, 0, 0, 0, 0, 0], { gift: true, miss: 7 });
-  acc = M(acc, a, base); acc = M(acc, b, base); assert.deepEqual([acc.coin, acc.own, acc.eq, acc.miss], [430, { '0-1': 2, '5-3': 1 }, [0, 0, 0, 0, 0, 3], 8]);
+  const base = acc, a = mk(400, { '0-1': 1, '5-13': 1 }, [1, 0, 0, 0, 0, 13], { gift: true, miss: 8 }), b = mk(530, { '0-1': 2 }, [0, 0, 0, 0, 0, 0], { gift: true, miss: 7 });
+  acc = M(acc, a, base); acc = M(acc, b, base); assert.deepEqual([acc.coin, acc.own, acc.eq, acc.miss], [430, { '0-1': 2, '5-13': 1 }, [0, 0, 0, 0, 0, 13], 8]);
   assert.deepEqual(M(acc, acc, acc), acc); assert.equal(M(mk(50), mk(0), mk(100)).coin, 0); assert.equal(M({ coin: 'x', own: 3 }, mk(5), null).coin, 5);
 }
 assert.deepEqual(G.fix({ own: { '5-99': 2, zz: 1 }, eq: [0, 0, 0, 0, 0, 99] }), { ...G.fresh(), own: { '5-99': 2 } });      // 古い画面でも、新しい景品は消えない
@@ -30,3 +30,11 @@ s = G.fresh(); s.coin = 100; s.miss = 20; assert.equal(G.pull(s, 1, () => (G.RAT
 { let sum = 0; for (const [r, v] of Object.entries(G.RATE)) { for (const x of [sum + .001, sum + v - .001]) { s = G.fresh(); s.coin = 100; assert.equal(G.pull(s, 1, () => x / 100)[0].p.r, r); s = G.fresh(); s.coin = 100; s.miss = 49; assert.equal(G.pull(s, 1, () => x / 100)[0].p.r, G.TOP.includes(r) ? r : 'SSR'); } sum += v; } }
 // UR は1種ずつ、同じ0.5%で出る
 { const u = {}; for (let i = 0; i < 400000; i++) { s = G.fresh(); s.coin = 100; const { p } = G.pull(s, 1)[0]; if (p.r === 'UR') u[p.name] = (u[p.name] || 0) + 1; } console.log('UR 1種ずつ(%)', Object.fromEntries(Object.entries(u).map(([k, v]) => [k, v / 4000]))); assert.equal(Object.keys(u).length, G.PRIZES.filter(p => p.r === 'UR').length); Object.values(u).forEach(v => assert(Math.abs(v / 4000 - .5) < .07)); }
+// アプリのアイコン：分ける前の保存は同じ絵を引きつぐ。持っていない絵、写真、絵文字は使えない。2台で合わせても別々のまま
+{
+  const own = { '5-8': 1, '5-9': 1, '5-13': 1, '5-24': 1 }, f = (icon, app) => G.fix({ own, eq: [0, 0, 0, 0, 0, icon], ...(app === undefined ? {} : { app }) }).app;
+  assert.deepEqual([f(8), f(13), f(24), f(8, 9), f(8, 0), f(8, 13), f(8, 24), f(8, 7), f(8, 'x')], [8, 0, 0, 9, 0, 0, 0, 0, 0]);
+  assert.deepEqual([8, 13, 24].map(n => G.fix({ own, eq: [0, 0, 0, 0, 0, n] }).eq[5]), [0, 13, 24]);      // ドット絵はプレイヤー用には使えない
+  for (let i = 0; i < I.COUNT; i++) assert.equal(G.canApp(i), !I.hidden(i), i);
+  const base = G.fix({ own, eq: [0, 0, 0, 0, 0, 8] }), a = G.fix({ own, eq: [0, 0, 0, 0, 0, 13], app: 8 }), b = G.fix({ own, eq: [0, 0, 0, 0, 0, 8], app: 9 }), r = G.merge(G.merge(base, a, base), b, base); assert.deepEqual([r.eq[5], r.app], [13, 9]);
+}

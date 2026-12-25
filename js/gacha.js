@@ -19,19 +19,23 @@
   Object.keys(EACH).forEach(r => { RATE[r] = +(EACH[r] * PRIZES.filter(p => p.r === r).length).toFixed(4); }); RATE.R = +(100 - Object.values(RATE).reduce((a, b) => a + b)).toFixed(4);
   const BACK = { R: 10, SR: 30, SSR: 100, UR: 300, EPIC: 500, LEGENDARY: 2000, MYTHIC: 5000, USSR: 500 }, SECRET = 'USSR', TOP = Object.keys(EACH).filter(r => r !== 'SR');      // TOP: SSR以上
   const COST = 100, CEIL = 50, GIFT = 1000, WIN = 30, LOSE = 10, MIN = 6;
-  const fresh = () => ({ v: 1, coin: 0, own: {}, eq: [0, 0, 0, 0, 0, 0], miss: 0, gift: false, last: null });
+  const fresh = () => ({ v: 1, coin: 0, own: {}, eq: [0, 0, 0, 0, 0, 0], app: 0, miss: 0, gift: false, last: null });
+  // k=5 のアイコンは2種類に分かれる。ドット絵はアプリ用（ホーム画面とタブ）、写真・イラスト・シンボル・絵文字はプレイヤー用（名前の横）。0 の G は両方の基本
+  const canApp = n => Number.isInteger(n) && n >= 0 && n < 17 && n !== 13;
   const int = (x, d = 0) => Number.isFinite(x) && x >= 0 ? Math.floor(x) : d;
   function fix(o) {      // 保存データが壊れていても遊べるように整える
     const s = fresh(); if (!o || typeof o !== 'object') return s;
     s.coin = int(o.coin); s.miss = Math.min(CEIL - 1, int(o.miss)); s.gift = !!o.gift; s.last = o.last == null ? null : o.last;
     Object.keys(o.own || {}).forEach(id => { const c = /^\d-\d{1,2}$/.test(id) ? int(o.own[id]) : 0; if (c) s.own[id] = c; });      // 知らない番号も残す（新しい版で増えた景品を、開いたままの古い画面が消さないように）
     if (Array.isArray(o.eq)) s.eq = s.eq.map((_, k) => s.own[k + '-' + o.eq[k]] && PRIZES.some(p => p.k === k && p.n === o.eq[k]) ? o.eq[k] : 0);
+    if (s.eq[5] && canApp(s.eq[5])) s.eq[5] = 0;
+    const app = o.app === undefined && Array.isArray(o.eq) ? o.eq[5] : o.app; s.app = canApp(app) && s.own['5-' + app] ? app : 0;      // 分ける前の保存では、1つのアイコンを両方に使っていた
     return s;
   }
   // アカウントの中身 a に、端末 s が前回（base）から増減した分を足す。着せかえなどは、端末で変えていればそちらを使う
   function merge(a, s, base) {
     a = fix(a); s = fix(s); const b = fix(base), r = fresh(), pick = k => JSON.stringify(s[k]) !== JSON.stringify(b[k]) ? s[k] : a[k];
-    r.coin = Math.max(0, a.coin + s.coin - b.coin); r.gift = a.gift || s.gift; r.miss = pick('miss'); r.last = pick('last');
+    r.coin = Math.max(0, a.coin + s.coin - b.coin); r.gift = a.gift || s.gift; r.miss = pick('miss'); r.last = pick('last'); r.app = pick('app');
     Object.keys({ ...a.own, ...s.own }).forEach(id => { const c = Math.max(0, (a.own[id] || 0) + (s.own[id] || 0) - (b.own[id] || 0)); if (c) r.own[id] = c; });
     r.eq = a.eq.map((n, k) => s.eq[k] !== b.eq[k] ? s.eq[k] : n); return fix(r);
   }
@@ -55,6 +59,6 @@
     if (s.last === game) return null; s.last = game;
     const c = drops < MIN ? 0 : lost ? LOSE : WIN; s.coin += c; return c;
   }
-  root.Gacha = { PRIZES, EACH, RATE, BACK, TOP, SECRET, COST, CEIL, GIFT, WIN, LOSE, MIN, fresh, fix, merge, pull, reward };
+  root.Gacha = { PRIZES, EACH, RATE, BACK, TOP, SECRET, COST, CEIL, GIFT, WIN, LOSE, MIN, canApp, fresh, fix, merge, pull, reward };
   if (typeof module !== 'undefined') module.exports = root.Gacha;
 })(typeof window !== 'undefined' ? window : globalThis);

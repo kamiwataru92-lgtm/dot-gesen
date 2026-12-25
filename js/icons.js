@@ -44,10 +44,10 @@
   }
   // 左上が x, y で、1辺が size
   function draw(ctx, n, x, y, size) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, size, size, size * .19); ctx.clip(); ctx.imageSmoothingEnabled = !!photo[n]; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tile(n), x, y, size, size); ctx.restore(); }
-  // えらんだアイコンを、タブとホーム画面用に設定する（ホーム画面には、追加したときの絵が使われる）
-  function apply(n) {
-    for (const i of ['ico', 'touch']) document.getElementById(i).setAttribute('href', 'icons/' + n + '.png');
-    const c = document.getElementById('myicon').firstElementChild; c.width = c.height = 160; draw(c.getContext('2d'), n, 0, 0, 160);
+  // player はトップ画面のアイコン。app はタブとホーム画面用（ホーム画面には、追加したときの絵が使われる）
+  function apply(player, app) {
+    for (const i of ['ico', 'touch']) document.getElementById(i).setAttribute('href', 'icons/' + app + '.png');
+    const c = document.getElementById('myicon').firstElementChild; c.width = c.height = 160; draw(c.getContext('2d'), player, 0, 0, 160);
   }
   // 写真は暗号化して置いてある。合言葉で入った人の画面でだけ開ける
   async function open(n) {
@@ -61,6 +61,6 @@
   }
   if (typeof document !== 'undefined') EMOJI.forEach((e, i) => { made[FIRST + i] = emoji(e); photo[FIRST + i] = true; });
   if (root.Gate) PHOTOS.forEach(n => open(n).catch(e => console.warn(e)));
-  root.Icons = { COUNT: ICONS.length, pixels, draw, apply, isPhoto: n => !!photo[n] };
+  root.Icons = { COUNT: ICONS.length, pixels, draw, apply, hidden: n => ICONS[n] === HIDE, isPhoto: n => !!photo[n] };
   if (typeof module !== 'undefined') module.exports = root.Icons;
 })(typeof window !== 'undefined' ? window : globalThis);
