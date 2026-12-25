@@ -7,12 +7,12 @@
   // ほかのタブで増減したら合わせる
   const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = G.fix(JSON.parse(o)); } catch { /* 今の値のまま */ } };
   const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = S.coin.toLocaleString('ja-JP'); });
-  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a' };
+  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff' }, top2 = r => r === 'SSR' || r === 'UR';
   const hue = (t, i = 0) => `hsl(${(t * 90 + i * 40) % 360} 95% 62%)`;
 
   function top() {
     coins(); $('gift').hidden = S.gift; const left = G.CEIL - S.miss;
-    $('ceilT').textContent = left === 1 ? '次の1回でSSR確定！' : `あと${left}回以内にSSR確定`; $('ceilB').style.width = S.miss / G.CEIL * 100 + '%';
+    $('ceilT').textContent = left === 1 ? '次の1回でSSR以上確定！' : `あと${left}回以内にSSR以上確定`; $('ceilB').style.width = S.miss / G.CEIL * 100 + '%';
     $('p1').disabled = S.coin < G.COST; $('p10').disabled = S.coin < G.COST * 10;
   }
   function open() { load(); $('gTop').hidden = false; $('gBook').hidden = true; $('pull').hidden = true; run = null; top(); }
@@ -24,7 +24,7 @@
     const c = mk('canvas'); Skins.icon(c, p.k, p.n, !has, true); b.append(mk('u', '', p.r || '基本'), c, mk('div', '', has ? p.name : '？？？')); return b;
   }
   function book() {
-    load(); $('gTop').hidden = true; $('gBook').hidden = false; scrollTo(0, 0); $('gotN').textContent = Object.keys(S.own).length + ' / ' + G.PRIZES.length;
+    load(); $('gTop').hidden = true; $('gBook').hidden = false; scrollTo(0, 0); $('gotN').textContent = G.PRIZES.filter(p => S.own[p.id]).length + ' / ' + G.PRIZES.length;
     $('shelf').replaceChildren(...[5, 0, 1, 2, 3, 4].map(k => {
       const w = mk('section'), d = mk('div');
       [{ k, n: 0, name: BASE[k] }, ...G.PRIZES.filter(p => p.k === k)].forEach(p => {
@@ -37,7 +37,7 @@
   $('toBook').onclick = book; $('bookBack').onclick = open;
   $('toRate').onclick = () => $('rate').showModal();
   Object.entries(G.RATE).forEach(([r, x]) => { const n = G.PRIZES.filter(p => p.r === r).length, p = mk('p'); p.append(mk('b', '', `${r}（${n}種）`), mk('span', '', `${x}%　1種あたり ${+(x / n).toFixed(2)}%`)); $('rateT').append(p); });
-  $('rateT').append(mk('small', '', `10回引くと、SR以上が必ず1つ出ます。SSRが出ないまま${G.CEIL}回目になると、必ずSSRが出ます。かぶったときは、R ${G.BACK.R}枚・SR ${G.BACK.SR}枚・SSR ${G.BACK.SSR}枚のコインが戻ります。`));
+  $('rateT').append(mk('small', '', `10回引くと、SR以上が必ず1つ出ます。SSR以上が出ないまま${G.CEIL}回目になると、必ずSSR以上が出ます。URは写真のキャラで、種類が増えても合計${G.RATE.UR}%のままです。かぶったときは、R ${G.BACK.R}枚・SR ${G.BACK.SR}枚・SSR ${G.BACK.SSR}枚・UR ${G.BACK.UR}枚のコインが戻ります。`));
 
   // ---- 引く ----
   let run = null;       // { list, i, t0, phase: drop | shake | show }
@@ -48,11 +48,11 @@
     if (calm.matches) return result();
     list.forEach((_, i) => SFX(300 + i * 30, .1, 120, 'square', .45 + i * .07));
   }
-  function shake() { run.phase = 'shake'; run.t0 = now(); $('cap1').replaceChildren(); const r = run.list[run.i].p.r; if (r === 'SSR') for (let i = 0; i < 9; i++) SFX(400 + i * 110, .1, 500 + i * 110, 'square', i * .1); else SFX(300, .2, 600); }
+  function shake() { run.phase = 'shake'; run.t0 = now(); $('cap1').replaceChildren(); const r = run.list[run.i].p.r; if (top2(r)) for (let i = 0; i < (r === 'UR' ? 16 : 9); i++) SFX(400 + i * 110, .1, 500 + i * 110, 'square', i * .1); else SFX(300, .2, 600); }
   function show() {
     run.phase = 'show'; run.t0 = now(); const o = run.list[run.i], r = o.p.r;
     $('cap1').replaceChildren(mk('b', r, r), mk('strong', '', o.p.name), mk('span', o.isNew ? '' : 'dup', o.isNew ? 'NEW' : 'かぶり　コイン +' + o.back));
-    (r === 'SSR' ? [784, 988, 1175, 1568] : r === 'SR' ? [784, 1046] : [784]).forEach((f, i) => SFX(f, .22, f, 'square', i * .1));
+    (r === 'UR' ? [784, 988, 1175, 1568, 1976, 2349] : r === 'SSR' ? [784, 988, 1175, 1568] : r === 'SR' ? [784, 1046] : [784]).forEach((f, i) => SFX(f, .22, f, 'square', i * .1));
   }
   function next() { if (!run || run.phase === 'end') return; if (run.phase === 'drop') return shake(); if (run.phase === 'shake') return show(); if (now() - run.t0 < .25) return; if (++run.i >= run.list.length) return result(); shake(); }
   function result() {
@@ -76,7 +76,7 @@
     g.save(); g.translate(x, y); g.rotate(rot);
     g.fillStyle = '#e9f6ff3d'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = '#ffffff40'; g.beginPath(); g.arc(0, 0, r * .5, 0, 7); g.fill();
     g.save(); g.beginPath(); g.arc(0, 0, r, -.12, Math.PI + .12); g.closePath(); g.clip();
-    if (rare === 'SSR') for (let i = 0; i < 7; i++) { g.fillStyle = `hsl(${i * 51} 90% 62%)`; g.fillRect(-r + i * r * 2 / 7, -r, r * 2 / 7 + 1, r * 2); } else { g.fillStyle = RC[rare]; g.fillRect(-r, -r, r * 2, r * 2); g.fillStyle = '#ffffff38'; g.fillRect(-r, -r, r * .7, r * 2); }
+    if (top2(rare)) for (let i = 0; i < 7; i++) { g.fillStyle = rare === 'UR' ? i % 2 ? '#ffe14a' : '#fff' : `hsl(${i * 51} 90% 62%)`; g.fillRect(-r + i * r * 2 / 7, -r, r * 2 / 7 + 1, r * 2); } else { g.fillStyle = RC[rare]; g.fillRect(-r, -r, r * 2, r * 2); g.fillStyle = '#ffffff38'; g.fillRect(-r, -r, r * .7, r * 2); }
     g.restore(); g.strokeStyle = '#ffffffd0'; g.lineWidth = Math.max(1.5, r * .05); g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
     g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, r * .1); g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, r * .74, Math.PI * 1.12, Math.PI * 1.36); g.stroke(); g.restore();
   }
@@ -95,7 +95,7 @@
   }
   const bounce = p => { if (p < .55) return (p / .55) ** 2; p = (p - .775) / .225; return 1 - (p < 1 ? (1 - p * p) * .16 : 0); };
   function stage(t) {
-    const [g, w, h] = fit($('pc')); if (!w) return; const e = t - run.t0, cx = w / 2, cy = h * .42, u = Math.min(w, h * .7), col = r => r === 'SSR' ? hue(t) : RC[r];
+    const [g, w, h] = fit($('pc')); if (!w) return; const e = t - run.t0, cx = w / 2, cy = h * .42, u = Math.min(w, h * .7), col = r => top2(r) ? hue(t) : RC[r];
     g.fillStyle = '#07041a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = i % 5 ? '#6f66a8' : '#fff'; const s = i % 7 ? 3 : 6; g.fillRect(i * 137 % w, (i * 211 + t * (8 + i % 5 * 6)) % h, s, s); }
     if (run.phase === 'end') return;
     if (run.phase === 'drop') {
@@ -103,20 +103,20 @@
       run.list.forEach((o, i) => { const p = Math.min(1, Math.max(0, e - i * .07) / .9), x = cx + (i % cols - (cols - 1) / 2) * R * 2.6, y = h * .45 + Math.floor(i / cols) * R * 2.8 - (n > 1 ? R : 0); if (p > .5) { g.globalAlpha = .35; g.fillStyle = col(o.p.r); g.beginPath(); g.arc(x, y, R * (1.35 + Math.sin(t * 6 + i) * .1), 0, 7); g.fill(); g.globalAlpha = 1; } capsule(g, x, -R + (y + R) * bounce(p), R, o.p.r, (1 - p) * 5); });
       if (e > 1.9 + n * .07) shake(); return;
     }
-    const o = run.list[run.i], r = o.p.r, len = r === 'SSR' ? 1.15 : .5;
+    const o = run.list[run.i], r = o.p.r, len = r === 'UR' ? 1.9 : r === 'SSR' ? 1.15 : .5;
     if (run.phase === 'shake') {
-      const p = Math.min(1, e / len), q = p * (r === 'SSR' ? 9 : 5); g.globalAlpha = p * .8; rays(g, cx, cy, w + h, 12, t * .8, r === 'SSR' ? i => i % 2 ? '#07041a' : hue(t, i) : RC[r] + '66'); g.globalAlpha = 1;
+      const p = Math.min(1, e / len), q = p * (top2(r) ? 9 : 5); g.globalAlpha = p * .8; rays(g, cx, cy, w + h, 12, t * .8, r === 'UR' ? i => i % 2 ? '#07041a' : i % 4 ? '#ffe14a' : '#fff' : r === 'SSR' ? i => i % 2 ? '#07041a' : hue(t, i) : RC[r] + '66'); g.globalAlpha = 1;
       capsule(g, cx + Math.sin(t * 60) * q, cy, u / 5 * (1 + p * .12), r, Math.sin(t * 45) * .12 * p); if (p === 1) show(); return;
     }
-    rays(g, cx, cy, w + h, 14, t * .25, r === 'SSR' ? i => `hsl(${(i * 26 + t * 60) % 360} 85% 58%)` : r === 'SR' ? '#5a4200' : '#0d3f5c');
-    g.fillStyle = '#3a3190'; g.strokeStyle = r === 'SSR' ? hue(t) : RC[r]; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy, u * .3, 0, 7); g.fill(); g.stroke();
+    rays(g, cx, cy, w + h, 14, t * .25, r === 'UR' ? i => i % 2 ? '#1a1030' : hue(t, i) : r === 'SSR' ? i => `hsl(${(i * 26 + t * 60) % 360} 85% 58%)` : r === 'SR' ? '#5a4200' : '#0d3f5c');
+    g.fillStyle = '#3a3190'; g.strokeStyle = top2(r) ? hue(t) : RC[r]; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy, u * .3, 0, 7); g.fill(); g.stroke();
     const p = Math.min(1, e / .35), z = u / 62 * (p < 1 ? 1.25 * p * (2 - p) : 1 + .25 * Math.max(0, 1 - (e - .35) * 6));
-    if (r !== 'R') for (let i = 0; i < (r === 'SSR' ? 40 : 16); i++) { const a = i * 2.4, d = u * (.2 + Math.min(1, e * 1.3) * (.2 + i % 5 * .09)), y = cy + Math.sin(a) * d + e * e * 26; g.save(); g.translate(cx + Math.cos(a) * d, y); g.rotate(e * 5 + i); g.fillStyle = r === 'SSR' ? hue(t, i) : '#ffd23f'; g.fillRect(-5, -3, 10, 6); g.restore(); }
+    if (r !== 'R') for (let i = 0; i < (r === 'UR' ? 70 : r === 'SSR' ? 40 : 16); i++) { const a = i * 2.4, d = u * (.2 + Math.min(1, e * 1.3) * (.2 + i % 5 * .09)), y = cy + Math.sin(a) * d + e * e * 26; g.save(); g.translate(cx + Math.cos(a) * d, y); g.rotate(e * 5 + i); g.fillStyle = top2(r) ? hue(t, i) : '#ffd23f'; g.fillRect(-5, -3, 10, 6); g.restore(); }
     thing(g, o.p.k, o.p.n, cx, cy + 12.5 * z + Math.sin(t * 2.4) * 3, z); if (e < .3) { g.globalAlpha = 1 - e / .3; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
   }
-  Icons.apply(S.eq[5]);
+  Icons.apply(S.eq[5]); addEventListener('dg-photo', () => { Icons.apply(S.eq[5]); if (!run && !$('gacha').hidden && !$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } });
   window.GachaUI = {
-    open, book: () => { open(); book(); }, coins, eq: () => S.eq.slice(0, 5),
+    open, book: () => { open(); book(); }, coins, eq: () => S.eq.slice(0, 5), icon: () => S.eq[5],
     reward: (game, lost, drops) => { load(); const c = G.reward(S, game, lost, drops); save(); coins(); return c; },
     data: () => { load(); return G.fix(S); },
     // アカウントと合わせた中身を入れる（演出の途中なら、画面は終わってから変わる）

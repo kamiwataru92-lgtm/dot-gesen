@@ -12,7 +12,7 @@
 <link rel="icon" id="ico" type="image/png" href="icons/0.png">
 <link rel="apple-touch-icon" id="touch" href="icons/0.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&display=swap">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body class="neon">
 <form id="lock" hidden>
@@ -62,7 +62,7 @@
 <div id="gacha" hidden>
   <header><button type="button" data-go="home">もどる</button><p class="purse"><i class="c"></i><b class="coins">0</b></p></header>
   <main id="gTop">
-    <div class="banner"><canvas id="bn" aria-hidden="true"></canvas><h1>きせかえガチャ</h1><p>重りとアイコンが大変身！　全32種</p></div>
+    <div class="banner"><canvas id="bn" aria-hidden="true"></canvas><h1>きせかえガチャ</h1><p>重りとアイコンが大変身！　全33種</p></div>
     <button type="button" class="gift" id="gift" hidden><b>はじめて特典</b>1000コインを受け取る</button>
     <div class="ceil"><p id="ceilT"></p><div><i id="ceilB"></i></div></div>
     <div class="pulls"><button type="button" id="p1"><b>1回</b><span><i class="c"></i>100</span></button><button type="button" id="p10"><em>SR以上1つ確定</em><b>10回</b><span><i class="c"></i>1000</span></button></div>
@@ -70,7 +70,7 @@
     <div id="acct"><p id="acT" aria-live="polite"></p><button type="button" id="acBtn" hidden></button></div>
     <div class="links"><button type="button" id="toBook">コレクション</button><button type="button" id="toRate">提供割合</button></div>
   </main>
-  <main id="gBook" hidden><h2>コレクション <small id="gotN"></small></h2><p>持っているものをえらぶと使えます。アイコンは、トップ画面とブラウザのタブに出ます。ホーム画面のアイコンは、変えたあとに追加し直すと変わります（先にガチャの画面でログインして、コインと景品を保存してください）。重りの絵柄で強さは変わりません。</p><div id="shelf"></div><button type="button" class="wide" id="bookBack">ガチャへもどる</button></main>
+  <main id="gBook" hidden><h2>コレクション <small id="gotN"></small></h2><p>持っているものをえらぶと使えます。アイコンは、トップ画面と、オンライン対戦の名前の横に出ます。ホーム画面のアイコンは、変えたあとに追加し直すと変わります（写真のアイコンは「？」になります。先にガチャの画面でログインして、コインと景品を保存してください）。重りの絵柄で強さは変わりません。</p><div id="shelf"></div><button type="button" class="wide" id="bookBack">ガチャへもどる</button></main>
   <div id="pull" hidden>
     <canvas id="pc" aria-hidden="true"></canvas>
     <div id="cap1" aria-live="polite"></div>
@@ -120,25 +120,25 @@
   </section>
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
-<script type="text/game" data-src="js/core.js?v=15"></script>
-<script type="text/game" data-src="js/icons.js?v=15"></script>
-<script type="text/game" data-src="js/skins.js?v=15"></script>
-<script type="text/game" data-src="js/gacha.js?v=15"></script>
-<script type="text/game" data-src="js/seesaw.js?v=15"></script>
-<script type="text/game" data-src="js/gomoku.js?v=15"></script>
-<script type="text/game" data-src="js/goban.js?v=15"></script>
-<script type="text/game" data-src="js/hub.js?v=15"></script>
-<script type="text/game" data-src="js/gacha-ui.js?v=15"></script>
-<script type="text/game" data-src="js/net.js?v=15"></script>
-<script type="text/game" data-src="js/p2p.js?v=15"></script>
-<script type="text/game" data-src="js/play-seesaw.js?v=15"></script>
-<script type="text/game" data-src="js/play-gomoku.js?v=15"></script>
-<script type="text/game" data-src="js/spy.js?v=15"></script>
-<script type="text/game" data-src="js/forest.js?v=15"></script>
-<script type="text/game" data-src="js/play-spy.js?v=15"></script>
-<script type="text/game" data-src="js/friends.js?v=15"></script>
-<script type="text/game" data-src="js/wallet.js?v=15"></script>
-<script type="text/game" data-src="js/main.js?v=15"></script>
-<script src="js/gate.js?v=15"></script>
+<script type="text/game" data-src="js/core.js?v=16"></script>
+<script type="text/game" data-src="js/icons.js?v=16"></script>
+<script type="text/game" data-src="js/skins.js?v=16"></script>
+<script type="text/game" data-src="js/gacha.js?v=16"></script>
+<script type="text/game" data-src="js/seesaw.js?v=16"></script>
+<script type="text/game" data-src="js/gomoku.js?v=16"></script>
+<script type="text/game" data-src="js/goban.js?v=16"></script>
+<script type="text/game" data-src="js/hub.js?v=16"></script>
+<script type="text/game" data-src="js/gacha-ui.js?v=16"></script>
+<script type="text/game" data-src="js/net.js?v=16"></script>
+<script type="text/game" data-src="js/p2p.js?v=16"></script>
+<script type="text/game" data-src="js/play-seesaw.js?v=16"></script>
+<script type="text/game" data-src="js/play-gomoku.js?v=16"></script>
+<script type="text/game" data-src="js/spy.js?v=16"></script>
+<script type="text/game" data-src="js/forest.js?v=16"></script>
+<script type="text/game" data-src="js/play-spy.js?v=16"></script>
+<script type="text/game" data-src="js/friends.js?v=16"></script>
+<script type="text/game" data-src="js/wallet.js?v=16"></script>
+<script type="text/game" data-src="js/main.js?v=16"></script>
+<script src="js/gate.js?v=16"></script>
 </body>
 </html>

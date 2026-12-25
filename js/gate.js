@@ -27,6 +27,12 @@
     f.onsubmit = async ev => { ev.preventDefault(); e.textContent = '確かめています…'; let ok = false; try { ok = await enter(i.value); } catch (x) { console.warn(x); } if (!ok) { e.textContent = '合言葉が違います'; i.select(); } };
     addEventListener('hashchange', () => { if (!opened) enter(fromUrl()); });
   }
-  window.Gate = { get tag() { return tag; }, get hash() { return key ? '#k=' + key : ''; } };
+  // 合言葉で暗号化したファイルを開く（作るのは tools/photo.js）。合言葉がなければ null
+  async function unseal(url) {
+    if (!key) return null; const r = await fetch(url); if (!r.ok) throw new Error('load'); const d = new Uint8Array(await r.arrayBuffer()), e = new TextEncoder();
+    const m = await crypto.subtle.importKey('raw', e.encode(key), 'PBKDF2', false, ['deriveKey']), a = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('dot-gesen-photo'), iterations: 300000 }, m, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.subarray(0, 12) }, a, d.subarray(12));
+  }
+  window.Gate = { unseal, get tag() { return tag; }, get hash() { return key ? '#k=' + key : ''; } };
   boot();
 })();

@@ -5,8 +5,8 @@ for (let i = 0; i < 3000; i++) { s = G.fresh(); s.coin = 1000; const o = G.pull(
 // 天井：SSRを引けない乱数でも50回目に出る
 s = G.fresh(); let n = 0, r; do { s.coin = 100; r = G.pull(s, 1, () => .99)[0].p.r; n++; } while (r !== 'SSR'); assert.equal(n, 50); assert.equal(s.miss, 0);
 // 単発の確率（天井の影響を除く）
-const c = { R: 0, SR: 0, SSR: 0 }; for (let i = 0; i < 200000; i++) { s = G.fresh(); s.coin = 100; c[G.pull(s, 1)[0].p.r]++; }
-assert(Math.abs(c.SSR / 2000 - 3) < .2 && Math.abs(c.SR / 2000 - 17) < .4); console.log('確率', c);
+const c = { R: 0, SR: 0, SSR: 0, UR: 0 }; for (let i = 0; i < 200000; i++) { s = G.fresh(); s.coin = 100; c[G.pull(s, 1)[0].p.r]++; }
+assert(Math.abs(c.UR / 2000 - 1) < .12 && c.UR && Object.values(G.RATE).reduce((a, b) => a + b) === 100); assert(Math.abs(c.SSR / 2000 - 3) < .2 && Math.abs(c.SR / 2000 - 17) < .4); console.log('確率', c);
 // 報酬は1試合に1回
 s = G.fresh(); assert.equal(G.reward(s, 'a', false, 9), 30); assert.equal(G.reward(s, 'a', false, 9), null); assert.equal(G.reward(s, 'b', true, 9), 10); assert.equal(G.reward(s, 'c', false, 3), 0); assert.equal(s.coin, 40);
 // 壊れた保存データ
@@ -20,7 +20,9 @@ assert.equal(G.fix({ coin: -5, eq: ['x', 4], own: { '1-4': 1, zz: 3 } }).coin, 0
   acc = M(acc, a, base); acc = M(acc, b, base); assert.deepEqual([acc.coin, acc.own, acc.eq, acc.miss], [430, { '0-1': 2, '5-3': 1 }, [0, 0, 0, 0, 0, 3], 8]);
   assert.deepEqual(M(acc, acc, acc), acc); assert.equal(M(mk(50), mk(0), mk(100)).coin, 0); assert.equal(M({ coin: 'x', own: 3 }, mk(5), null).coin, 5);
 }
+assert.deepEqual(G.fix({ own: { '5-99': 2, zz: 1 }, eq: [0, 0, 0, 0, 0, 99] }), { ...G.fresh(), own: { '5-99': 2 } });      // 古い画面でも、新しい景品は消えない
 // アイコン：景品の数と絵の数が合い、画像ファイルもある
 const I = require('../js/icons.js'); assert.deepEqual(G.PRIZES.filter(p => p.k === 5).map(p => p.n), Array.from({ length: I.COUNT - 1 }, (_, i) => i + 1));
 for (let i = 0; i < I.COUNT; i++) { assert(I.pixels(i).every(c => /^#[0-9a-f]{3,6}$/.test(c)), i); assert(require('fs').statSync(__dirname + '/../icons/' + i + '.png').size > 200); }
 console.log('OK');
+s = G.fresh(); s.coin = 100; s.miss = 20; assert.equal(G.pull(s, 1, () => 0)[0].p.r, 'UR'); assert.equal(s.miss, 0);      // UR でも天井の数え直し
