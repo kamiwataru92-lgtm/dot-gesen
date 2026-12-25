@@ -7,10 +7,13 @@
   // ほかのタブで増減したら合わせる
   const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = G.fix(JSON.parse(o)); } catch { /* 今の値のまま */ } };
   const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = S.coin.toLocaleString('ja-JP'); });
-  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff', EPIC: '#ff5a3c', LEGENDARY: '#8ff4ff', MYTHIC: '#fff' }, top2 = r => G.TOP.includes(r);
+  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff', EPIC: '#ff5a3c', LEGENDARY: '#8ff4ff', MYTHIC: '#fff', USSR: '#ff2a1f' }, top2 = r => G.TOP.includes(r);
   // UR より上の演出：[光の色, ふるえる長さ, 音の数, 紙ふぶき]
-  const FX = { UR: [['#fff', '#ffe14a'], 1.9, 16, 70], EPIC: [['#ff5a3c', '#ffd23f'], 2.3, 19, 90], LEGENDARY: [['#8ff4ff', '#4a7dff'], 2.7, 23, 120], MYTHIC: [['#ff3d9a', '#ffe14a', '#2ee6ff', '#5cf59a', '#c77bff'], 3.6, 31, 180] };
+  const FX = { USSR: [['#e01010', '#ffe14a'], 3.6, 31, 180], UR: [['#fff', '#ffe14a'], 1.9, 16, 70], EPIC: [['#ff5a3c', '#ffd23f'], 2.3, 19, 90], LEGENDARY: [['#8ff4ff', '#4a7dff'], 2.7, 23, 120], MYTHIC: [['#ff3d9a', '#ffe14a', '#2ee6ff', '#5cf59a', '#c77bff'], 3.6, 31, 180] };
   const hue = (t, i = 0) => `hsl(${(t * 90 + i * 40) % 360} 95% 62%)`;
+
+  // シークレットは、引いた人にだけ見せる
+  const known = p => p.r !== G.SECRET || !!S.own[p.id], label = r => r === G.SECRET && !G.PRIZES.some(p => p.r === r && S.own[p.id]) ? 'シークレット' : r;
 
   function top() {
     coins(); $('gift').hidden = S.gift; const left = G.CEIL - S.miss;
@@ -26,10 +29,10 @@
     const c = mk('canvas'); Skins.icon(c, p.k, p.n, !has, true); b.append(mk('u', '', p.r || '基本'), c, mk('div', '', has ? p.name : '？？？')); return b;
   }
   function book() {
-    load(); $('gTop').hidden = true; $('gBook').hidden = false; scrollTo(0, 0); $('gotN').textContent = G.PRIZES.filter(p => S.own[p.id]).length + ' / ' + G.PRIZES.length;
+    load(); $('gTop').hidden = true; $('gBook').hidden = false; scrollTo(0, 0); $('gotN').textContent = G.PRIZES.filter(p => S.own[p.id]).length + ' / ' + G.PRIZES.filter(known).length;
     $('shelf').replaceChildren(...[5, 0, 1, 2, 3, 4].map(k => {
       const w = mk('section'), d = mk('div');
-      [{ k, n: 0, name: BASE[k] }, ...G.PRIZES.filter(p => p.k === k)].forEach(p => {
+      [{ k, n: 0, name: BASE[k] }, ...G.PRIZES.filter(p => p.k === k && known(p))].forEach(p => {
         const has = p.n === 0 || !!S.own[p.id], b = card(p, { has, tap: true }); b.disabled = !has; if (S.eq[k] === p.n) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
         b.onclick = () => { load(); S.eq[k] = p.n; save(); if (k === 5) Icons.apply(p.n); SFX(660, .07, 990); const y = scrollY; book(); scrollTo(0, y); }; d.append(b);
       });
@@ -37,9 +40,11 @@
     }));
   }
   $('toBook').onclick = book; $('bookBack').onclick = open;
-  $('toRate').onclick = () => $('rate').showModal();
-  Object.entries(G.RATE).forEach(([r, x]) => { const n = G.PRIZES.filter(p => p.r === r).length, p = mk('p'); p.append(mk('b', '', `${r}（${n}種）`), mk('span', '', `1種 ${+(x / n).toFixed(2)}%　計 ${+x.toFixed(2)}%`)); $('rateT').append(p); });
-  $('rateT').append(mk('small', '', `10回引くと、SR以上が必ず1つ出ます。SSR以上が出ないまま${G.CEIL}回目になると、必ずSSR以上が出ます。確率は1種ごとに決まっていて、種類が増えた分はRから引きます。かぶったときは、${Object.entries(G.BACK).map(([r, c]) => r + ' ' + c + '枚').join('・')}のコインが戻ります。`));
+  $('toRate').onclick = () => {
+    load(); $('rateT').replaceChildren(); Object.entries(G.RATE).forEach(([r, x]) => { const n = G.PRIZES.filter(p => p.r === r).length, p = mk('p'); p.append(mk('b', '', label(r) === r ? `${r}（${n}種）` : label(r)), mk('span', '', `1種 ${+(x / n).toFixed(2)}%　計 ${+x.toFixed(2)}%`)); $('rateT').append(p); });
+    $('rateT').append(mk('small', '', `10回引くと、SR以上が必ず1つ出ます。SSR以上が出ないまま${G.CEIL}回目になると、必ずSSR以上が出ます。確率は1種ごとに決まっていて、種類が増えた分はRから引きます。かぶったときは、${Object.entries(G.BACK).map(([r, c]) => label(r) + ' ' + c + '枚').join('・')}のコインが戻ります。`));
+    $('rate').showModal();
+  };
 
   // ---- 引く ----
   let run = null;       // { list, i, t0, phase: drop | shake | show }
