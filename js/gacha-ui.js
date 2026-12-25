@@ -7,7 +7,7 @@
   // ほかのタブで増減したら合わせる
   const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = G.fix(JSON.parse(o)); } catch { /* 今の値のまま */ } };
   const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = S.coin.toLocaleString('ja-JP'); });
-  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#4aa8f0', SR: '#ffb400', SSR: '#ff5f9e' };
+  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a' };
   const hue = (t, i = 0) => `hsl(${(t * 90 + i * 40) % 360} 95% 62%)`;
 
   function top() {
@@ -21,7 +21,7 @@
   // ---- コレクション ----
   function card(p, o = {}) {
     const has = o.has !== false, b = mk(o.tap ? 'button' : 'div', 'it ' + (p.r || '')); if (o.tap) b.type = 'button';
-    const c = mk('canvas'); Skins.icon(c, p.k, p.n, !has); b.append(mk('u', '', p.r || '基本'), c, mk('div', '', has ? p.name : '？？？')); return b;
+    const c = mk('canvas'); Skins.icon(c, p.k, p.n, !has, true); b.append(mk('u', '', p.r || '基本'), c, mk('div', '', has ? p.name : '？？？')); return b;
   }
   function book() {
     load(); $('gTop').hidden = true; $('gBook').hidden = false; scrollTo(0, 0); $('gotN').textContent = Object.keys(S.own).length + ' / ' + G.PRIZES.length;
@@ -67,7 +67,8 @@
   addEventListener('keydown', e => { if (run && run.phase !== 'end' && (e.code === 'Space' || e.code === 'Enter') && e.target.id !== 'skip') { e.preventDefault(); next(); } if (run && e.code === 'Escape' && run.phase !== 'end') result(); });
 
   // ---- 描画 ----
-  function fit(cv) { const r = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.globalAlpha = 1; return [g, w, h]; }
+  // 画面の3ピクセルを1ドットとして粗く描き、CSS の pixelated で大きく見せる
+  function fit(cv) { const r = 1 / 3, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.globalAlpha = 1; return [g, w, h]; }
   function rays(g, x, y, R, n, t, col) { for (let i = 0; i < n; i++) { const a = t + i / n * Math.PI * 2; g.fillStyle = typeof col === 'function' ? col(i) : col; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); g.lineTo(x + Math.cos(a + Math.PI / n) * R, y + Math.sin(a + Math.PI / n) * R); g.fill(); } }
   const thing = (g, k, n, x, y, z, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(z, z); Skins.draw(g, k, n); g.restore(); };
   // 上が透明、下に色がついたカプセル。SSRは虹色のしま
@@ -79,17 +80,23 @@
     g.restore(); g.strokeStyle = '#ffffffd0'; g.lineWidth = Math.max(1.5, r * .05); g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
     g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, r * .1); g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, r * .74, Math.PI * 1.12, Math.PI * 1.36); g.stroke(); g.restore();
   }
+  // 看板：ネオンの床と、ドット絵のガチャマシン
   function banner(t) {
-    if (calm.matches) t = 0; const [g, w, h] = fit($('bn')); if (!w) return; const cx = w / 2, cy = h * .62, z = Math.min(w / 100, h / 62);
-    g.fillStyle = '#ff5a4e'; g.fillRect(0, 0, w, h); rays(g, cx, cy, w + h, 14, t * .12, '#ff7a55'); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(cx, cy - 4 * z, 21 * z, 0, 7); g.fill(); g.fillStyle = '#ffe99a'; g.beginPath(); g.arc(cx, cy - 4 * z, 18 * z, 0, 7); g.fill();
-    for (let i = 0; i < 22; i++) { const y = (i * 53 + t * 34) % (h + 20) - 10, x = (i * 97 + Math.sin(t + i) * 12) % w; g.save(); g.translate(x, y); g.rotate(t * 2 + i); g.fillStyle = ['#fff', '#ffe14a', '#2ec4b6', '#ff9ec0'][i % 4]; g.fillRect(-4, -2.5, 8, 5); g.restore(); }
-    const b = i => Math.abs(Math.sin(t * 2.4 + i)) * 1.6 * z;
-    thing(g, 3, 4, cx - 34 * z, h - 11 * z - b(1), z * .82, -.12); thing(g, 2, 4, cx + 34 * z, h - 11 * z - b(2), z * .82, .1); thing(g, 0, 4, cx - 21 * z, h - 8 * z - b(3), z * .8); thing(g, 1, 4, cx + 21 * z, h - 8 * z - b(4), z * .8); thing(g, 4, 4, cx, cy + 9 * z, z * 1.15);
+    if (calm.matches) t = 0; const [g, w, h] = fit($('bn')); if (!w) return; const cx = w / 2, z = Math.min(w / 100, h / 62), fl = h * .7, box = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(Math.round(cx + x * z), Math.round(h + y * z), Math.round(a * z), Math.round(b * z)); };
+    g.fillStyle = '#07041a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 46; i++) { g.fillStyle = Math.sin(t * 2 + i * 1.7) > .5 ? '#fff' : i % 3 ? '#4a3fa8' : '#2ee6ff'; g.fillRect(i * 137 % w, i * 71 % fl, 3, 3); }
+    g.fillStyle = '#12083a'; g.fillRect(0, fl, w, h - fl); g.strokeStyle = '#7a2bd6'; g.lineWidth = 3; g.beginPath(); for (let i = -9; i <= 9; i++) { g.moveTo(cx + i * w * .07, fl); g.lineTo(cx + i * w * .24, h); } for (let i = 0; i < 6; i++) { const y = fl + (h - fl) * ((i + t * .5 % 1) / 6) ** 2; g.moveTo(0, y); g.lineTo(w, y); } g.stroke(); g.fillStyle = '#ff3d9a'; g.fillRect(0, fl - 3, w, 3);
+    // マシン：[色, 左, 下から, 幅, 高さ]
+    box('#ff3d9a', -14, -47, 28, 2); box('#ff3d9a', -16, -45, 32, 38); box('#2ee6ff', -14, -44, 28, 21); box('#14104a', -13, -43, 26, 19);
+    [[-9, 0], [-3.5, 1], [2.5, 2], [8.5, 0], [-6.5, 2], [0, 0], [6, 1]].forEach(([x, c], i) => { const y = (i > 3 ? -32.5 : -27.5) - Math.max(0, Math.sin(t * 4 + i * 2)) * 1.6; box(['#2ee6ff', '#ffe14a', '#ff3d9a'][c], x - 2.5, y - 2, 5, 2); box('#fff', x - 2.5, y, 5, 2); box(['#2ee6ff', '#ffe14a', '#ff3d9a'][c], x - 1.5, y - 3, 3, 1); });
+    box('#a3105a', -14, -21, 28, 13); box('#ffe14a', -10, -19, 8, 8); box('#a86b00', Math.floor(t * 1.5) % 2 ? -10 : -7, Math.floor(t * 1.5) % 2 ? -16 : -19, Math.floor(t * 1.5) % 2 ? 8 : 2, Math.floor(t * 1.5) % 2 ? 2 : 8); box('#07041a', 2, -18, 10, 8); box('#2ee6ff', 2, -10, 10, 1); box('#ff3d9a', -18, -7, 36, 2);
+    const b = i => Math.floor(Math.abs(Math.sin(t * 2.4 + i)) * 3) * .7 * z;
+    thing(g, 3, 4, cx - 40 * z, h - 20 * z - b(1), z * .62); thing(g, 2, 4, cx + 40 * z, h - 20 * z - b(2), z * .62); thing(g, 0, 4, cx - 28 * z, h - 8 * z - b(3), z * .72); thing(g, 1, 4, cx + 28 * z, h - 8 * z - b(4), z * .72);
+    Icons.draw(g, 0, cx - 36 * z, h - 43 * z + b(5), 48); Icons.draw(g, 11, cx + 36 * z - 48, h - 43 * z + b(6), 48);
   }
   const bounce = p => { if (p < .55) return (p / .55) ** 2; p = (p - .775) / .225; return 1 - (p < 1 ? (1 - p * p) * .16 : 0); };
   function stage(t) {
     const [g, w, h] = fit($('pc')); if (!w) return; const e = t - run.t0, cx = w / 2, cy = h * .42, u = Math.min(w, h * .7), col = r => r === 'SSR' ? hue(t) : RC[r];
-    g.fillStyle = '#14102e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = i % 5 ? '#6f66a8' : '#fff'; const s = i % 7 ? 2 : 3; g.fillRect(i * 137 % w, (i * 211 + t * (8 + i % 5 * 6)) % h, s, s); }
+    g.fillStyle = '#07041a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = i % 5 ? '#6f66a8' : '#fff'; const s = i % 7 ? 3 : 6; g.fillRect(i * 137 % w, (i * 211 + t * (8 + i % 5 * 6)) % h, s, s); }
     if (run.phase === 'end') return;
     if (run.phase === 'drop') {
       const n = run.list.length, cols = n > 1 ? 5 : 1, R = n > 1 ? u / 15 : u / 6;
@@ -98,11 +105,11 @@
     }
     const o = run.list[run.i], r = o.p.r, len = r === 'SSR' ? 1.15 : .5;
     if (run.phase === 'shake') {
-      const p = Math.min(1, e / len), q = p * (r === 'SSR' ? 9 : 5); g.globalAlpha = p * .8; rays(g, cx, cy, w + h, 12, t * .8, r === 'SSR' ? i => i % 2 ? '#14102e' : hue(t, i) : RC[r] + '66'); g.globalAlpha = 1;
+      const p = Math.min(1, e / len), q = p * (r === 'SSR' ? 9 : 5); g.globalAlpha = p * .8; rays(g, cx, cy, w + h, 12, t * .8, r === 'SSR' ? i => i % 2 ? '#07041a' : hue(t, i) : RC[r] + '66'); g.globalAlpha = 1;
       capsule(g, cx + Math.sin(t * 60) * q, cy, u / 5 * (1 + p * .12), r, Math.sin(t * 45) * .12 * p); if (p === 1) show(); return;
     }
-    rays(g, cx, cy, w + h, 14, t * .25, r === 'SSR' ? i => `hsl(${(i * 26 + t * 60) % 360} 85% 58%)` : r === 'SR' ? '#8a5a00' : '#23457a');
-    g.fillStyle = r === 'SSR' ? '#fff6cf' : r === 'SR' ? '#ffe08a' : '#cfe9ff'; g.beginPath(); g.arc(cx, cy, u * .29, 0, 7); g.fill();
+    rays(g, cx, cy, w + h, 14, t * .25, r === 'SSR' ? i => `hsl(${(i * 26 + t * 60) % 360} 85% 58%)` : r === 'SR' ? '#5a4200' : '#0d3f5c');
+    g.fillStyle = '#3a3190'; g.strokeStyle = r === 'SSR' ? hue(t) : RC[r]; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy, u * .3, 0, 7); g.fill(); g.stroke();
     const p = Math.min(1, e / .35), z = u / 62 * (p < 1 ? 1.25 * p * (2 - p) : 1 + .25 * Math.max(0, 1 - (e - .35) * 6));
     if (r !== 'R') for (let i = 0; i < (r === 'SSR' ? 40 : 16); i++) { const a = i * 2.4, d = u * (.2 + Math.min(1, e * 1.3) * (.2 + i % 5 * .09)), y = cy + Math.sin(a) * d + e * e * 26; g.save(); g.translate(cx + Math.cos(a) * d, y); g.rotate(e * 5 + i); g.fillStyle = r === 'SSR' ? hue(t, i) : '#ffd23f'; g.fillRect(-5, -3, 10, 6); g.restore(); }
     thing(g, o.p.k, o.p.n, cx, cy + 12.5 * z + Math.sin(t * 2.4) * 3, z); if (e < .3) { g.globalAlpha = 1 - e / .3; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }

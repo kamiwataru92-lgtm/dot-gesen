@@ -44,10 +44,13 @@
     if (n) { const z = (bh - 4) / 28; g.save(); g.translate(k ? -bw * .12 : -3, bh / 2 - 2.5); g.scale(z, z); SKINS[k][n](); g.restore(); }
     g.fillStyle = INK; g.font = `900 ${n ? 12 : 14}px "M PLUS Rounded 1c",sans-serif`; g.textAlign = 'center'; g.fillText(w, n && !k ? 8 : cx, n ? 4.5 : 5);
   }
-  // 1つだけの絵。shadow: 未入手の影絵
-  function icon(cv, k, n, shadow) {
-    cv.width = 108; cv.height = 102; const c = cv.getContext('2d'); if (n || k === 5) { c.setTransform(3, 0, 0, 3, 54, 92); draw(c, k, n); } else { g = c; c.setTransform(1.4, 0, 0, 1.4, 54, 58); block(k, 0); }
-    if (shadow) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#c3cbd6'; c.fillRect(0, 0, 108, 102); }
+  // 1つだけの絵。shadow: 未入手の影絵  dot: ドット絵のように粗く描く（表示は CSS の pixelated で大きくする）
+  function icon(cv, k, n, shadow, dot) {
+    const z = dot ? n || k === 5 ? 1 / 3 : 2 / 3 : 1, w = cv.width = 108 * z, h = cv.height = 102 * z, c = cv.getContext('2d');
+    if (dot && k === 5) Icons.draw(c, n, 2, 1, 32); else if (n || k === 5) { c.setTransform(3 * z, 0, 0, 3 * z, 54 * z, 92 * z); draw(c, k, n); } else { g = c; c.setTransform(1.4 * z, 0, 0, 1.4 * z, 54 * z, 58 * z); block(k, 0); }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (shadow) { c.globalCompositeOperation = 'source-in'; c.fillStyle = dot ? '#5b5396' : '#c3cbd6'; c.fillRect(0, 0, w, h); }
+    if (dot) { const d = c.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; c.putImageData(d, 0, 0); }      // ふちのぼかしをなくす
   }
   window.Skins = { use: c => { g = c; }, draw, block, icon, rr, el, poly, line };
 })();
