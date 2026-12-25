@@ -16,6 +16,8 @@
   // [絵, 背景, ふち, 色, 影の色, きらきら]
   const g = (c, sh, bg = '#0b0820', rim = c) => [G, bg, rim, { X: c }, sh];
   const HIDE = [Q, '#14104a', '#ff3d9a', { X: '#ffe14a' }, '#a3105a', '#fff'];      // 写真のアイコン。写真を開けるまでの絵
+  // 絵文字のアイコン（24番から）。文字として描くので、見る人の端末の絵文字になる（iPhoneならiPhoneの絵文字）
+  const EMOJI = ['😂', '🥺', '😎', '💀', '👻', '🤡', '💩', '🔥', '🍣', '🐶', '🦄', '👽'], FIRST = 24;
   const ICONS = [
     [G, '#0b0820', '#2ee6ff', { X: '#ffffff' }, '#ff3d9a'], g('#ff6b7d', '#7d1230'), g('#6fe08a', '#17603a'), g('#ffe14a', '#8a5a00'),
     [HEART, '#ffd9e6', '#ff8fb4', { X: '#ff4f79', W: '#fff', S: '#c92a55' }], [COIN, '#23457a', '#4aa8f0', { X: '#ffd23f', W: '#fff6c9', O: '#d98c00', S: '#b87400' }], [DICE, '#1f8f7d', '#6fe0cc', { W: '#fff', K: '#24304a', R: '#ff4f5e', S: '#b9c6cc' }],
@@ -24,7 +26,7 @@
     HIDE,
     [DRAGON, '#3a0610', '#ff5a3c', { Y: '#ffd23f', G: '#2a2438', L: '#5b4f78', R: '#ff3b2e', K: '#fff', W: '#fff' }, null, '#ff9a3d'], [DIA, '#0c2b52', '#8ff4ff', { X: '#5fdcff', W: '#e8fdff', S: '#2c93d6', K: '#bff6ff' }, null, '#fff'],
     [COSMO, '#05030f', '#fff', { X: (x, y) => ['#ff6bd6', '#e05cf0', '#b45cff', '#8a5cff', '#6a6cff', '#4a8cff', '#2eb4ff', '#2ed6ff', '#2ee6e0', '#3df0b8', '#5cf59a', '#8cff8a'][y], W: '#fff', R: '#ffe14a', K: '#12083a' }, null, '#ffe14a'],
-    HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, HIDE
+    HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, ...EMOJI.map(() => HIDE)
   ], PHOTOS = [13, 17, 18, 19, 20, 21, 22, 23];
   // 16×16の色の並び
   function pixels(n) {
@@ -52,6 +54,12 @@
     const b = await Gate.unseal('icons/secret-' + n + '.bin?v=16'); if (!b) return; const u = URL.createObjectURL(new Blob([b], { type: new Uint8Array(b)[0] === 0x89 ? 'image/png' : 'image/jpeg' })), i = new Image(); i.src = u; await i.decode();
     const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(i, 0, 0, 192, 192); URL.revokeObjectURL(u); made[n] = c; photo[n] = true; dispatchEvent(new Event('dg-photo'));
   }
+  function emoji(e) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), font = n => { g.font = n + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; return g.measureText(e); }; c.width = c.height = 192;
+    let m = font(100); m = font(100 * 172 / Math.max(m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, 60));
+    g.fillStyle = '#fff'; g.fillText(e, 96 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, 96 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); return c;
+  }
+  if (typeof document !== 'undefined') EMOJI.forEach((e, i) => { made[FIRST + i] = emoji(e); photo[FIRST + i] = true; });
   if (root.Gate) PHOTOS.forEach(n => open(n).catch(e => console.warn(e)));
   root.Icons = { COUNT: ICONS.length, pixels, draw, apply, isPhoto: n => !!photo[n] };
   if (typeof module !== 'undefined') module.exports = root.Icons;

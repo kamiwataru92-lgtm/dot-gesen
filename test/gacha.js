@@ -6,7 +6,7 @@ for (let i = 0; i < 3000; i++) { s = G.fresh(); s.coin = 1000; const o = G.pull(
 s = G.fresh(); let n = 0, r; do { s.coin = 100; r = G.pull(s, 1, () => .99)[0].p.r; n++; } while (r !== 'SSR'); assert.equal(n, 50); assert.equal(s.miss, 0);
 // 単発の確率（天井の影響を除く）
 const c = { R: 0, SR: 0, SSR: 0, UR: 0, EPIC: 0, LEGENDARY: 0, MYTHIC: 0, USSR: 0 }; for (let i = 0; i < 200000; i++) { s = G.fresh(); s.coin = 100; c[G.pull(s, 1)[0].p.r]++; }
-assert(Math.abs(Object.values(G.RATE).reduce((a, b) => a + b) - 100) < 1e-9 && G.RATE.R / 16 > G.EACH.SR); Object.entries(c).forEach(([r, n]) => assert(Math.abs(n / 2000 - G.RATE[r]) < .03 + Math.sqrt(G.RATE[r]) * .06, r)); console.log('確率', c);
+assert(Math.abs(Object.values(G.RATE).reduce((a, b) => a + b) - 100) < 1e-9 && G.RATE.R / G.PRIZES.filter(p => p.r === 'R').length > G.EACH.SR); Object.entries(c).forEach(([r, n]) => assert(Math.abs(n / 2000 - G.RATE[r]) < .03 + Math.sqrt(G.RATE[r]) * .06, r)); console.log('確率', c);
 // 報酬は1試合に1回
 s = G.fresh(); assert.equal(G.reward(s, 'a', false, 9), 30); assert.equal(G.reward(s, 'a', false, 9), null); assert.equal(G.reward(s, 'b', true, 9), 10); assert.equal(G.reward(s, 'c', false, 3), 0); assert.equal(s.coin, 40);
 // 壊れた保存データ
