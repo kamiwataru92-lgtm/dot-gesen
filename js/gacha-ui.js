@@ -2,19 +2,19 @@
 (function () {
   const G = Gacha, $ = i => document.getElementById(i), KEY = Admin.on ? 'dg-gacha-admin' : 'dg-gacha';
   const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  const read = o => { if (Admin.on) { o = Object.assign({}, o, { coin: 1e9, gift: true, own: Object.assign(Object.fromEntries(G.PRIZES.map(p => [p.id, 1])), o && o.own) }); } return G.fix(o); };      // 管理者は、いつも全部持っている
+  const read = o => { if (Admin.on) { o = Object.assign({}, o, { coin: 1e9, gift: true, own: Object.assign(Object.fromEntries(G.PRIZES.map(p => [p.id, 1])), o && o.own) }); Object.keys(G.FORM).forEach(id => { o.own[id] = Math.max(2, o.own[id]); }); } return G.fix(o); };      // 管理者は、いつも全部持っている
   let S; try { S = read(JSON.parse(localStorage.getItem(KEY))); } catch { S = read(null); }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 保存できなくても遊べる */ } }, save = () => { keep(); if (window.Wallet) Wallet.touch(); };
   // ほかのタブで増減したら合わせる
   const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = read(JSON.parse(o)); } catch { /* 今の値のまま */ } };
   const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = Admin.on ? '∞' : S.coin.toLocaleString('ja-JP'); });
-  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff', EPIC: '#ff5a3c', LEGENDARY: '#8ff4ff', MYTHIC: '#fff', USSR: '#ff2a1f' }, top2 = r => G.TOP.includes(r);
+  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff', EPIC: '#ff5a3c', LEGENDARY: '#8ff4ff', MYTHIC: '#fff', USSR: '#ff2a1f', GOAT: '#ffd23f' }, top2 = r => G.TOP.includes(r);
   // UR より上の演出：[光の色, ふるえる長さ, 音の数, 紙ふぶき]
-  const FX = { USSR: [['#e01010', '#ffe14a'], 3.6, 31, 180], UR: [['#fff', '#ffe14a'], 1.9, 16, 70], EPIC: [['#ff5a3c', '#ffd23f'], 2.3, 19, 90], LEGENDARY: [['#8ff4ff', '#4a7dff'], 2.7, 23, 120], MYTHIC: [['#ff3d9a', '#ffe14a', '#2ee6ff', '#5cf59a', '#c77bff'], 3.6, 31, 180] };
+  const FX = { GOAT: [['#ffd23f', '#ffffff'], 3.2, 28, 170], USSR: [['#e01010', '#ffe14a'], 3.6, 31, 180], UR: [['#fff', '#ffe14a'], 1.9, 16, 70], EPIC: [['#ff5a3c', '#ffd23f'], 2.3, 19, 90], LEGENDARY: [['#8ff4ff', '#4a7dff'], 2.7, 23, 120], MYTHIC: [['#ff3d9a', '#ffe14a', '#2ee6ff', '#5cf59a', '#c77bff'], 3.6, 31, 180] };
   const hue = (t, i = 0) => `hsl(${(t * 90 + i * 40) % 360} 95% 62%)`;
 
   // シークレットは、引いた人にだけ見せる
-  const known = p => p.r !== G.SECRET || !!S.own[p.id], label = r => r === G.SECRET && !G.PRIZES.some(p => p.r === r && S.own[p.id]) ? 'シークレット' : r;
+  const known = p => !G.SECRET.includes(p.r) || !!S.own[p.id], label = r => G.SECRET.includes(r) && !G.PRIZES.some(p => p.r === r && S.own[p.id]) ? 'シークレット' : r;
 
   function top() {
     coins(); $('gift').hidden = S.gift; const left = G.CEIL - S.miss;
@@ -27,17 +27,20 @@
   // ---- コレクション ----
   function card(p, o = {}) {
     const has = o.has !== false, b = mk(o.tap ? 'button' : 'div', 'it ' + (p.r || '')); if (o.tap) b.type = 'button';
-    const c = mk('canvas'); Skins.icon(c, p.k, p.n, !has, true); b.append(mk('u', '', p.r || '基本'), c, mk('div', '', has ? p.name : '？？？')); return b;
+    const c = mk('canvas'); Skins.icon(c, p.k, o.n == null ? p.n : o.n, false, true); if (!has) b.setAttribute('aria-label', (p.r || '基本') + ' ' + p.name + '（まだ持っていない）'); b.append(mk('u', '', p.r || '基本'), c, mk('div', '', p.name)); return b;
   }
+  const redraw = () => { const y = scrollY; book(); scrollTo(0, y); };
   function book() {
     load(); $('gTop').hidden = true; $('gBook').hidden = false; scrollTo(0, 0); $('gotN').textContent = G.PRIZES.filter(p => S.own[p.id]).length + ' / ' + G.PRIZES.filter(known).length;
-    $('shelf').replaceChildren(...[5, 0, 1, 2, 3, 4].map(k => {
-      const w = mk('section'), d = mk('div');
-      [{ k, n: 0, name: BASE[k] }, ...G.PRIZES.filter(p => p.k === k && known(p))].forEach(p => {
-        const has = p.n === 0 || !!S.own[p.id], b = card(p, { has, tap: true }); b.disabled = !has; if (S.eq[k] === p.n) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
-        b.onclick = () => { load(); S.eq[k] = p.n; save(); if (k === 5) Icons.apply(p.n); SFX(660, .07, 990); const y = scrollY; book(); scrollTo(0, y); }; d.append(b);
+    $('shelf').replaceChildren(...[5, 'app', 0, 1, 2, 3, 4].map(sec => {
+      const w = mk('section'), d = mk('div'), app = sec === 'app', k = app ? 5 : sec, on = app ? S.app : S.eq[k];
+      [{ k, n: 0, name: BASE[k] }, ...G.PRIZES.filter(p => p.k === k && known(p) && (k !== 5 || G.canApp(p.n) === app))].forEach(p => {
+        const has = p.n === 0 || !!S.own[p.id], b = card(p, { has, tap: true, n: G.look(S, k, p.n) }); b.disabled = !has; if (on === p.n) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
+        b.onclick = () => { load(); if (app) S.app = p.n; else S.eq[k] = p.n; save(); if (k === 5) Icons.apply(G.look(S, 5, S.eq[5]), S.app); SFX(660, .07, 990); redraw(); }; d.append(b);
       });
-      w.append(mk('h3', '', k === 5 ? 'アイコン' : '重さ' + (k + 1) + 'の重り'), d); return w;
+      w.append(mk('h3', '', app ? 'アプリアイコン' : k === 5 ? 'プレイヤーアイコン' : '重さ' + (k + 1) + 'の重り'));
+      if (k === 5) w.append(mk('p', '', app ? 'ホーム画面に追加したときのアイコンです。変えたあとに追加し直すと変わります。先にガチャの画面でログインして、コインと景品を保存してください。' : 'トップ画面と、オンライン対戦の名前の横に出ます。'));
+      d.className = 'cards'; w.append(d); return w;
     }));
   }
   $('toBook').onclick = book; $('bookBack').onclick = open;
@@ -48,6 +51,7 @@
   };
 
   // ---- 引く ----
+  const MELT = 1;      // 2回目に引いたとき、姿が変わる時刻（秒）
   let run = null;       // { list, i, t0, phase: drop | shake | show }
   const now = () => performance.now() / 1000, calm = matchMedia('(prefers-reduced-motion: reduce)');
   function pull(n) {
@@ -62,10 +66,10 @@
     $('cap1').replaceChildren(mk('b', r, r), mk('strong', '', o.p.name), mk('span', o.isNew ? '' : 'dup', o.isNew ? 'NEW' : 'かぶり　コイン +' + o.back));
     (FX[r] ? [784, 988, 1175, 1568, 1976, 2349] : r === 'SSR' ? [784, 988, 1175, 1568] : r === 'SR' ? [784, 1046] : [784]).forEach((f, i) => SFX(f, .22, f, 'square', i * .1));
   }
-  function next() { if (!run || run.phase === 'end') return; if (run.phase === 'drop') return shake(); if (run.phase === 'shake') return show(); if (now() - run.t0 < .25) return; if (++run.i >= run.list.length) return result(); shake(); }
+  function next() { if (!run || run.phase === 'end') return; if (run.phase === 'drop') return shake(); if (run.phase === 'shake') return show(); if (now() - run.t0 < (run.list[run.i].evo ? MELT + .1 : .25)) return; if (++run.i >= run.list.length) return result(); shake(); }
   function result() {
     run.phase = 'end'; run.t0 = now(); $('skip').hidden = true; $('cap1').replaceChildren(); $('res').hidden = false;
-    $('grid').replaceChildren(...run.list.map(o => { const c = card(o.p); c.append(mk('s', '', o.isNew ? 'NEW' : '+' + o.back + '枚')); return c; }));
+    $('grid').replaceChildren(...run.list.map(o => { const c = card(o.p, { n: o.n }); c.append(mk('s', '', o.isNew ? 'NEW' : (o.evo ? '氷がとけた ' : '') + '+' + o.back + '枚')); return c; }));
     $('again').textContent = `もう${run.n}回（${G.COST * run.n}枚）`; $('again').disabled = S.coin < G.COST * run.n; coins(); $('done').focus({ preventScroll: true });
   }
   $('p1').onclick = () => pull(1); $('p10').onclick = () => pull(10); $('again').onclick = () => pull(run.n);
@@ -120,15 +124,22 @@
     g.fillStyle = '#3a3190'; g.strokeStyle = top2(r) ? hue(t) : RC[r]; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy, u * .3, 0, 7); g.fill(); g.stroke();
     const p = Math.min(1, e / .35), z = u / 62 * (p < 1 ? 1.25 * p * (2 - p) : 1 + .25 * Math.max(0, 1 - (e - .35) * 6));
     if (r !== 'R') for (let i = 0; i < (FX[r] ? FX[r][3] : r === 'SSR' ? 40 : 16); i++) { const a = i * 2.4, d = u * (.2 + Math.min(1, e * 1.3) * (.2 + i % 5 * .09)), y = cy + Math.sin(a) * d + e * e * 26; g.save(); g.translate(cx + Math.cos(a) * d, y); g.rotate(e * 5 + i); g.fillStyle = top2(r) ? hue(t, i) : '#ffd23f'; g.fillRect(-5, -3, 10, 6); g.restore(); }
-    thing(g, o.p.k, o.p.n, cx, cy + 12.5 * z + Math.sin(t * 2.4) * 3, z); if (e < .3) { g.globalAlpha = 1 - e / .3; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
+    let n = o.n, sx = 0, white = e < .3 ? 1 - e / .3 : 0;
+    if (o.evo) {
+      if (e < MELT) { n = o.p.n; sx = Math.sin(t * 70) * e * 7; } else {
+        white = Math.max(0, 1 - (e - MELT) / .3); const c = $('cap1').lastChild;
+        if (!o.melted) { o.melted = true; [1047, 1319, 1568, 2093].forEach((f, i) => SFX(f, .25, f, 'square', i * .1)); c.textContent = '氷がとけた！　コイン +' + o.back; c.className = ''; }
+      }
+    }
+    thing(g, o.p.k, n, cx + sx, cy + 12.5 * z + Math.sin(t * 2.4) * 3, z); if (white) { g.globalAlpha = white; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
   }
-  Icons.apply(S.eq[5]); addEventListener('dg-photo', () => { Icons.apply(S.eq[5]); if (!run && !$('gacha').hidden && !$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } });
+  Icons.apply(G.look(S, 5, S.eq[5]), S.app); addEventListener('dg-photo', () => { Icons.apply(G.look(S, 5, S.eq[5]), S.app); if (!run && !$('gacha').hidden && !$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } });
   window.GachaUI = {
-    open, book: () => { open(); book(); }, coins, eq: () => S.eq.slice(0, 5), icon: () => S.eq[5],
+    open, book: () => { open(); book(); }, coins, eq: () => S.eq.slice(0, 5), icon: () => G.look(S, 5, S.eq[5]),
     reward: (game, lost, drops) => { load(); const c = G.reward(S, game, lost, drops); save(); coins(); return c; },
     data: () => { load(); return G.fix(S); },
     // アカウントと合わせた中身を入れる（演出の途中なら、画面は終わってから変わる）
-    put(o) { S = G.fix(o); keep(); coins(); Icons.apply(S.eq[5]); if ($('gacha').hidden || run) return; if (!$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } else top(); },
+    put(o) { S = G.fix(o); keep(); coins(); Icons.apply(G.look(S, 5, S.eq[5]), S.app); if ($('gacha').hidden || run) return; if (!$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } else top(); },
     frame: t => { if (run) stage(t); else if (!$('gTop').hidden) banner(t); }
   };
 })();
