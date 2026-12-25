@@ -49,7 +49,7 @@
   }
   // 写真は暗号化して置いてある。合言葉で入った人の画面でだけ開ける
   async function open(n) {
-    const b = await Gate.unseal('icons/secret-' + n + '.bin?v=16'); if (!b) return; const u = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })), i = new Image(); i.src = u; await i.decode();
+    const b = await Gate.unseal('icons/secret-' + n + '.bin?v=16'); if (!b) return; const u = URL.createObjectURL(new Blob([b], { type: new Uint8Array(b)[0] === 0x89 ? 'image/png' : 'image/jpeg' })), i = new Image(); i.src = u; await i.decode();
     const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(i, 0, 0, 192, 192); URL.revokeObjectURL(u); made[n] = c; photo[n] = true; dispatchEvent(new Event('dg-photo'));
   }
   if (root.Gate) PHOTOS.forEach(n => open(n).catch(e => console.warn(e)));
