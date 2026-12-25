@@ -44,9 +44,10 @@
     w.a.forEach(a => { if (a === me || a.gone) return; const d = dist(me, a); if (d < bd && gap(turnTo(me, a), me.dir) < .2 + 12 / Math.max(20, d)) { best = a; bd = d; } });
     return best;
   }
-  function fire(w, i) {
+  // want: 撃つ人の画面でねらっていた動物。通信の遅れで少しずれていても、近ければその相手に撃つ
+  function fire(w, i, want) {
     const p = w.p[i], me = body(w, i); if (w.over || p.out || p.cool > 0 || p.ammo < 1) return false;
-    const t = aim(w, i), g = t ? turnTo(me, t) : me.dir; me.dir = g; p.ammo--; p.cool = COOL;
+    const q = w.a[want], near = q && q !== me && !q.gone && dist(me, q) < RANGE * 1.1 && gap(turnTo(me, q), me.dir) < .8, t = near ? q : aim(w, i), g = t ? turnTo(me, t) : me.dir; me.dir = g; p.ammo--; p.cool = COOL;
     w.shots.push({ x: me.x, y: me.y, dx: Math.cos(g), dy: Math.sin(g), left: RANGE, by: i }); ev(w, 'shot', { x: me.x, y: me.y, by: i, id: me.id }); return true;
   }
   function strip(w, i) { w.p[i].bare = BARE; ev(w, 'bare', { by: i }); }
@@ -80,16 +81,16 @@
     return wander(w, me);
   }
 
-  // dt 秒進める。input[i] = 進む向き（止まるなら null）。向きだけ変えるときは { face: 向き }
+  // dt 秒進める。input[i] = 進む向き（止まるなら null）か、{ go: 進む向き, face: 向きだけ, fire: 撃つ, want: ねらった動物 }
   function step(w, dt, input) {
-    if (w.over) return; w.t += dt; missions(w);
-    const last = w.ev; w.ev = []; const go = w.a.map(() => null);
+    if (w.over) return; w.t += dt;
+    const last = w.ev; w.ev = []; missions(w); const go = w.a.map(() => null);
     w.a.forEach(a => {
       if (a.gone) return; a.wait -= dt; if (a.who >= 0) return;
       if (a.home) { go[a.id] = turnTo({ x: SIZE / 2, y: SIZE / 2 }, a); return; } go[a.id] = wander(w, a);
     });
     const now = w.ev; w.ev = last.concat(now);
-    w.p.forEach((p, i) => { if (p.out) return; let g = p.cpu ? think(w, i, dt) : input[i]; if (g && typeof g === 'object') { body(w, i).dir = g.face; g = null; } go[p.a] = g == null ? null : g; });
+    w.p.forEach((p, i) => { if (p.out) return; let g = p.cpu ? think(w, i, dt) : input[i]; if (g && typeof g === 'object') { const o = g; if (o.go != null) body(w, i).dir = o.go; else if (o.face != null) body(w, i).dir = o.face; if (o.fire) fire(w, i, o.want); g = o.go; } go[p.a] = g == null ? null : g; });
     w.ev = w.ev.filter(e => !last.includes(e));
     w.a.forEach(a => {
       if (a.gone) return; const g = go[a.id]; a.mv = g != null; a.still = a.mv ? 0 : a.still + dt; if (!a.mv) return;
@@ -117,9 +118,29 @@
     const l = alive(w); if (l.length < 2 || w.t >= END) { w.over = true; if (l.length === 1) { w.winner = w.p.indexOf(l[0]); l[0].rank = 1; } }
   }
 
-  // ほかのゲームと同じ形の入口
+  // ---- オンライン：部屋を作った人が全員分を計算し、見えてよいことだけを送る ----
+  const R = (x, n = 1) => Math.round(x * n) / n;
+  // to 番の人に送る内容。ほかのスパイがどの動物かは、変装がはがれている間しか入れない。to が null なら全部入り（中継用）
+  function pack(w, to, log) {
+    const all = to == null, open = i => all || i === to || w.p[i].out || bare(w, i);
+    return {
+      T: R(w.t, 1000), N: R(w.next - w.t, 10), a: w.a.map(a => a.gone ? 0 : [R(a.x, 10), R(a.y, 10), R(a.dir, 100), a.mv ? 1 : 0]), s: w.shots.map(s => [R(s.x), R(s.y), R(s.dx, 100), R(s.dy, 100)]),
+      p: w.p.map((p, i) => [p.sp, p.out ? 1 : 0, open(i) ? p.a : -1, open(i) ? Math.max(0, R(p.bare, 10)) : 0, all || i === to ? p.ammo : 0, (all || i === to) && p.ms ? [p.ms.s, p.ms.all ? 1 : 0, R(p.ms.end - w.t, 10), R(p.ms.hold, 100)] : 0]),
+      e: log.filter(e => all || e.by === to || ['shot', 'wrong', 'mission', 'kill'].includes(e.t)).map(e => all || e.by === to || e.who === to ? e : { n: e.n, t: e.t, x: e.x, y: e.y, sp: e.sp, all: e.all, who: e.who })
+    };
+  }
+  // 届いた内容から、描ける形の森を作る
+  function unpack(m) {
+    const w = { t: m.T, next: m.T + m.N, over: false, ev: [], shots: m.s.map(([x, y, dx, dy]) => ({ x, y, dx, dy })) };
+    w.a = m.a.map((a, id) => a ? { id, sp: id % SPECIES.length, x: a[0], y: a[1], dir: a[2], mv: !!a[3], gone: false, who: -1 } : { id, sp: id % SPECIES.length, x: 0, y: 0, dir: 0, mv: false, gone: true, who: -1 });
+    w.p = m.p.map(([sp, out, a, b, ammo, ms], i) => { if (w.a[a]) w.a[a].who = i; return { sp, out: !!out, a, bare: b, ammo, ms: ms ? { s: ms[0], all: !!ms[1], end: m.T + ms[2], hold: ms[3] } : null }; });
+    return w;
+  }
+  const okPack = m => Number.isFinite(m.T) && Number.isFinite(m.N) && [m.a, m.s, m.p, m.e].every(Array.isArray) && m.a.length === SPECIES.length * EACH && m.p.length === 4 && m.p.every(p => Array.isArray(p) && SPECIES[p[0]] && (!p[5] || SPOTS[p[5][0]])) && m.a.every(a => a === 0 || (Array.isArray(a) && a.every(Number.isFinite)));
+
+  // ほかのゲームと同じ形の入口。4人に足りない分は CPU
   const fresh = () => ({ phase: 'lobby', players: [], items: [], last: null, winner: null, turn: 0, tk: 0, seed: 1 });
-  const start = (s, seed) => Object.assign(s, { phase: 'play', seed, items: [], winner: null, turn: 0, tk: s.tk + 1, w: make(seed, s.players.map(p => !!p.cpu)) });
-  root.Spy = { set SUS(x) { SUS = x; }, SPECIES, SIZE, SPOTS, SPOT_R, RANGE, AMMO_MAX, HOLD, LIMIT, FINAL, HOME, BARE, make, step, fire, aim, bare, body, alive: s => s.players.filter(p => !p.out).length, nextTurn: s => s.turn, move: () => false, start, fresh, dist, turnTo };
+  const start = (s, seed) => Object.assign(s, { phase: 'play', seed, items: [], winner: null, turn: 0, tk: s.tk + 1, res: null, ids: s.players.map(p => p.id), w: make(seed, SPECIES.map((_, i) => !s.players[i] || !!s.players[i].cpu)) });
+  root.Spy = { set SUS(x) { SUS = x; }, SPECIES, SIZE, SPOTS, SPOT_R, RANGE, AMMO_MAX, HOLD, LIMIT, FINAL, HOME, BARE, make, step, fire, aim, bare, body, pack, unpack, okPack, SPEED, SHOT, alive: () => 4, nextTurn: s => s.turn, move: () => false, start, fresh, dist, turnTo };
   if (typeof module !== 'undefined') module.exports = root.Spy;
 })(typeof window !== 'undefined' ? window : globalThis);

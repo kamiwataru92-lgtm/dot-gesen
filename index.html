@@ -7,7 +7,7 @@
 <meta name="claude:search" content="黒い画面にネオンが光るレトロなゲームセンター。GAME CENTERのロゴからPLAYでゲーム一覧、ガチャガチャの画面へ進む。ゲームは、重りを順番に落として崩した人の負けになるシーソーと、白黒朱藍の石で4人まで遊べる五目並べ。CPU戦、1台での交代プレイ、リンクで集まる2〜4人のオンライン対戦がある。オンライン対戦でもらったコインで、重りの着せかえガチャ（R・SR・SSR、天井あり）が引ける。">
 <meta name="description" content="友達とリンクで集まって遊べるミニゲーム集。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body class="neon">
 <div id="hub">
@@ -33,7 +33,7 @@
     <h2 lang="en">SELECT GAME</h2>
     <button type="button" class="card seesaw" id="goSeesaw"><canvas id="pv" aria-hidden="true"></canvas><b>シーソー</b><small>崩したら負け　1〜4人</small></button>
     <button type="button" class="card gomoku" id="goGomoku"><i aria-hidden="true"></i><b>五目並べ</b><small>先に並べたら勝ち　1〜4人</small></button>
-    <button type="button" class="card spy" id="goSpy"><canvas id="pvSpy" width="560" height="300" aria-hidden="true"></canvas><b>どうぶつスパイ</b><small>紛れて、見つけて、撃て　ひとり用</small></button>
+    <button type="button" class="card spy" id="goSpy"><canvas id="pvSpy" width="560" height="300" aria-hidden="true"></canvas><b>どうぶつスパイ</b><small>紛れて、見つけて、撃て　1〜4人</small></button>
     <button type="button" class="back" data-go="home">もどる</button>
   </main>
 </div>
@@ -100,26 +100,28 @@
       <li>ミッションの場所で2秒止まると、弾が1発増えます。間に合わないと変装がはがれます。</li>
       <li>本物を撃っても変装がはがれます。</li>
       <li>45秒たつと本物が少しずつ帰り、200秒で全員の変装がはがれます。</li>
+      <li>オンラインで4人に足りない分は、CPUのスパイが入ります。脱落したあとは、スティックで森を見て回れます。</li>
       <li>パソコンでは、矢印キーで歩き、スペースキーで撃ちます。</li>
     </ul>
   </section>
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
-<script src="js/core.js?v=8"></script>
-<script src="js/skins.js?v=8"></script>
-<script src="js/gacha.js?v=8"></script>
-<script src="js/seesaw.js?v=8"></script>
-<script src="js/gomoku.js?v=8"></script>
-<script src="js/goban.js?v=8"></script>
-<script src="js/hub.js?v=8"></script>
-<script src="js/gacha-ui.js?v=8"></script>
-<script src="js/net.js?v=8"></script>
-<script src="js/play-seesaw.js?v=8"></script>
-<script src="js/play-gomoku.js?v=8"></script>
-<script src="js/spy.js?v=8"></script>
-<script src="js/forest.js?v=8"></script>
-<script src="js/play-spy.js?v=8"></script>
-<script src="js/friends.js?v=8"></script>
-<script src="js/main.js?v=8"></script>
+<script src="js/core.js?v=9"></script>
+<script src="js/skins.js?v=9"></script>
+<script src="js/gacha.js?v=9"></script>
+<script src="js/seesaw.js?v=9"></script>
+<script src="js/gomoku.js?v=9"></script>
+<script src="js/goban.js?v=9"></script>
+<script src="js/hub.js?v=9"></script>
+<script src="js/gacha-ui.js?v=9"></script>
+<script src="js/net.js?v=9"></script>
+<script src="js/p2p.js?v=9"></script>
+<script src="js/play-seesaw.js?v=9"></script>
+<script src="js/play-gomoku.js?v=9"></script>
+<script src="js/spy.js?v=9"></script>
+<script src="js/forest.js?v=9"></script>
+<script src="js/play-spy.js?v=9"></script>
+<script src="js/friends.js?v=9"></script>
+<script src="js/main.js?v=9"></script>
 </body>
 </html>
