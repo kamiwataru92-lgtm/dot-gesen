@@ -50,7 +50,7 @@
     reset(); mode = 'menu'; go('game'); view(); $('quit').hidden = true; $('who').hidden = true; say(G.title + '\n' + G.lead);
     if (location.search.includes('room=')) history.replaceState(null, '', location.pathname);
     const out = key('ゲーム一覧へ', () => go('list')); out.classList.add('sub');
-    panel(text && el('p', '', text), key('ひとりで遊ぶ', solo, true, G.soloText), ...(G.soloOnly ? [el('p', '', 'オンライン対戦は準備中です')] : [key('友達とオンライン', () => lobbyForm(), false, 'リンクで集まる 2〜4人'), key('1台で交代しながら', local, false, '2〜4人')]), out);
+    panel(text && el('p', '', text), key('ひとりで遊ぶ', solo, true, G.soloText), key('友達とオンライン', () => lobbyForm(), false, 'リンクで集まる 2〜4人'), !G.noLocal && key('1台で交代しながら', local, false, '2〜4人'), out);
   }
   const player = (id, name, x) => Object.assign({ id, name, loss: 0, win: 0 }, x);
   const CPU = ['CPUポチ', 'CPUタマ', 'CPUハナ'];
@@ -87,12 +87,13 @@
       if (code !== c) return l.close(); link = l;
     } catch { menu('オンラインにつながりませんでした。電波を確かめて、もう一度試してください。'); }
   }
-  const hello = () => { if (!link) return; if (host) link.send({ t: 'st', s, code }); else link.send({ t: 'hi', id: me, name: myName, eq: GachaUI.eq() }); };
+  const hello = () => { if (!link) return; if (host) link.send({ t: 'st', s: G.wire ? G.wire(s) : s, code }); else link.send({ t: 'hi', id: me, name: myName, eq: GachaUI.eq() }); };
   // 状態を変えたら必ず呼ぶ
   function push() { if (online && host) hello(); view(); }
 
   const skin = e => Array.isArray(e) ? e.slice(0, 5).map(x => x | 0) : [];
   function receive(m) {
+    if (['rtc', 'w', 'in'].includes(m.t)) { if (G.receive) G.receive(m); return; }
     if (!host) {
       if (m.t === 'st' && m.s && Array.isArray(m.s.players) && Array.isArray(m.s.items) && G.valid(m.s)) { hostAt = Date.now(); s = m.s; G.arrived(); view(); }
       if (m.t === 'full' && m.id === me) menu('この部屋は満員です（4人まで）。');
@@ -118,7 +119,7 @@
   const gather = () => { s.players = s.players.filter(p => !p.out).concat(wait).slice(0, 4); wait = []; };
   function leave(i) {
     if (s.phase !== 'play') { remap(() => s.players.splice(i, 1)); if (s.players.length < 2) toLobby(); }
-    else { s.players[i].out = true; if (C.alive(s) < 2) toLobby(); else if (s.turn === i) { s.turn = C.nextTurn(s, i); s.last = null; s.tk++; } }
+    else { s.players[i].out = true; if (C.alive(s) < 2) { if (C.close && s.players.filter(p => !p.out).length > 1) C.close(s); else toLobby(); } else if (s.turn === i) { s.turn = C.nextTurn(s, i); s.last = null; s.tk++; } }
     push();
   }
   function toLobby() { gather(); s.phase = 'lobby'; s.items = []; s.last = null; REF.forEach(r => { s[r] = null; }); s.tk++; }
@@ -146,7 +147,7 @@
     document.body.classList.toggle('play', mode !== 'menu' && s.phase !== 'lobby');
     if (s.phase === 'lobby') G.idle();
     const w = $('who'), shown = G.shown() || s; w.hidden = mode === 'menu' || !s.players.length;
-    w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out ? ' out' : '')); l.style.setProperty('--c', G.color(p, i)); l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : G.stat(p))); return l; }));
+    w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out || (G.down && G.down(p)) ? ' out' : '')); l.style.setProperty('--c', G.color(p, i)); l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : G.stat(p))); return l; }));
     const g = [mode, s.phase, G.busy(), s.players.length, mine(), note, pressed, host, s.open, Friends.on(), G.sig()].join(); if (g === sig || mode === 'menu') return; sig = g;
     if (s.phase === 'lobby') return lobby();
     if (s.phase === 'over' && !G.busy()) return over();
@@ -168,8 +169,8 @@
   function over() {
     const r = G.result(); say(r.msg || '');
     // オンライン対戦だけコインがもらえる
-    if (online && gain.g !== s.seed) { const i = s.players.findIndex(q => q.id === me && !q.out); gain = { g: s.seed, c: i < 0 ? null : GachaUI.reward(code + s.seed, !r.won(i), s.items.length) }; if (gain.c) { beep(990, .08, 990, 'square', .1); beep(1320, .3, 1320, 'square', .18); } }
-    const coin = online && gain.c != null && el('p', 'gain', gain.c ? 'コイン +' + gain.c : 'コインは' + Gacha.MIN + '個以上落としてからの決着でもらえます');
+    if (online && gain.g !== s.seed) { const i = s.players.findIndex(q => q.id === me && !q.out); gain = { g: s.seed, c: i < 0 ? null : GachaUI.reward(code + s.seed, !r.won(i), r.long == null ? s.items.length : r.long ? Gacha.MIN : 0) }; if (gain.c) { beep(990, .08, 990, 'square', .1); beep(1320, .3, 1320, 'square', .18); } }
+    const coin = online && gain.c != null && el('p', 'gain', gain.c ? 'コイン +' + gain.c : r.few || 'コインは' + Gacha.MIN + '個以上落としてからの決着でもらえます');
     panel(r.head && el('p', 'head', r.head), r.text && el('p', '', r.text), coin, host ? key('もう一回', again, true, r.next || '') : el('p', '', note || '部屋を作った人が次を始めます'), key('やめる', quit));
   }
   function quit() { if (online && host && link) link.send({ t: 'end' }); const l = link; if (host && l) { link = null; setTimeout(() => l.close(), 300); } menu(); }
@@ -177,7 +178,7 @@
 
   // ---- ゲームに渡す道具 ----
   const A = {
-    $, el, me, now, beep, panel, say, view, act, choose, cur, mine,
+    $, el, me, now, beep, push, send: m => { if (link) link.send(m); }, panel, say, view, act, choose, cur, mine,
     refresh: () => { sig = ''; if (mode !== 'menu') view(); },
     get s() { return s; }, get mode() { return mode; }, get host() { return host; }, get online() { return online; }, get note() { return note; },
     get pressed() { return pressed; }, set pressed(x) { pressed = x; }
@@ -195,7 +196,7 @@
     go, title: id => Object.hasOwn(games, id) ? games[id].title : '',
     join(id, c) { pick(id); menu(); connect(c, clean(mem.get('name')) || 'ゲスト', false); }      // フレンドの部屋に入る
   };
-  const q = new URLSearchParams(location.search); pick(Object.hasOwn(games, q.get('game')) && !games[q.get('game')].soloOnly ? q.get('game') : 'seesaw');      // game がない古いリンクはシーソー
+  const q = new URLSearchParams(location.search); pick(Object.hasOwn(games, q.get('game')) ? q.get('game') : 'seesaw');      // game がない古いリンクはシーソー
   const room = (q.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   if (room.length === 4) { menu(); history.replaceState(null, '', location.pathname + '?game=' + G.id + '&room=' + room); lobbyForm(room); }
   else if (q.get('friend') || Friends.pending()) { const t = q.get('friend'); if (t) history.replaceState(null, '', location.pathname); go('friends'); if (t) Friends.open(/^\w{20,40}$/.test(t) ? t : 'none'); }

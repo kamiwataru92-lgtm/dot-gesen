@@ -7,7 +7,7 @@
   // ほかのタブで増減したら合わせる
   const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = G.fix(JSON.parse(o)); } catch { /* 今の値のまま */ } };
   const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = S.coin.toLocaleString('ja-JP'); });
-  const BASE = ['ひよこ', 'ねこ', 'テレビ', 'れいぞうこ', 'だいぶつ'], RC = { R: '#4aa8f0', SR: '#ffb400', SSR: '#ff5f9e' };
+  const BASE = Core.KINDS.map(() => '無地'), RC = { R: '#4aa8f0', SR: '#ffb400', SSR: '#ff5f9e' };
   const hue = (t, i = 0) => `hsl(${(t * 90 + i * 40) % 360} 95% 62%)`;
 
   function top() {
@@ -31,7 +31,7 @@
         const has = p.n === 0 || !!S.own[p.id], b = card(p, { has, tap: true }); b.disabled = !has; if (S.eq[k] === p.n) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
         b.onclick = () => { load(); S.eq[k] = p.n; save(); SFX(660, .07, 990); const y = scrollY; book(); scrollTo(0, y); }; d.append(b);
       });
-      w.append(mk('h3', '', '重さ' + (k + 1) + '：' + name), d); return w;
+      w.append(mk('h3', '', '重さ' + (k + 1) + 'の重り'), d); return w;
     }));
   }
   $('toBook').onclick = book; $('bookBack').onclick = open;

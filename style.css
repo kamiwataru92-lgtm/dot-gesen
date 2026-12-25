@@ -219,3 +219,11 @@ dialog .key { background: #ff6b57; color: #fff; }
 #hud p { padding: 3px 16px; border-radius: 99px; background: #fff6d8e6; text-align: center; } #hud p:empty { display: none; }
 #ms.on { background: #26324a; color: #ffd84a; } #tell { font-size: 19px; }
 .sp .panel p { white-space: pre-line; }
+
+/* シーソー：手元の重りをつまんで、上へ運んで、はなす */
+.sw.play .screen { max-height: min(58dvh, 100dvh - 400px); }
+#tray { display: block; width: 100%; height: clamp(110px, 20dvh, 170px); touch-action: none; border-radius: 20px; }
+#tray.on { background: #ffffff59; cursor: grab; }
+.panel .tip { min-height: 3.2em; font-size: 14px; white-space: pre-line; }
+.sw.play { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@media (max-height: 700px) { #tray { height: 84px; } .sw.play .panel { gap: 4px; padding-block: 2px; } .panel .tip { min-height: 2.8em; font-size: 13px; line-height: 1.4; } .sw.play .screen { max-height: 40dvh; } }
