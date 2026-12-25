@@ -1,4 +1,5 @@
 // フレンド。Kalender と同じ Firebase アカウント（Google ログイン）を使う。
+// 同じログインで、コインと景品もアカウントに保存する（js/wallet.js）。
 // 置き場所： users/{自分}/gamecenter/me ＝名前とリンクの控え、gcInvites ＝フレンドリンク、gcFriends ＝フレンドの組、gcStatus ＝今いる部屋
 // 読み書きできる人は firestore.rules で決めている。
 (function () {
@@ -12,7 +13,7 @@
 
   let A, F, auth, db, boot, user, my = null, state = 'off', err = '', shown = false, adding = false;      // state: off / load / login / ready
   let friends = [], st = {}, subs = {}, offList = null, offInvite = null, token = '', invite = null, asking = null;
-  let room = null, sent = '', beat = 0;
+  let room = null, sent = '', beat = 0, tell = () => {};
 
   const mine = () => F.doc(db, 'users', user.uid, 'gamecenter', 'me'), inv = t => F.doc(db, 'gcInvites', t), stat = u => F.doc(db, 'gcStatus', u);
   const fail = e => { console.warn(e); err = e && e.code === 'permission-denied' ? 'フレンド機能の準備がまだ終わっていません（データベースのルールが未設定です）。' : 'つながりませんでした。電波を確かめて、もう一度試してください。'; draw(); };
@@ -42,7 +43,7 @@
   }
   function clear() { if (offList) offList(); offList = null; offInvite = null; Object.values(subs).forEach(f => f()); subs = {}; st = {}; friends = []; my = null; invite = null; sent = ''; }
   async function signed(u) {
-    clear(); user = u; if (!u) { state = 'login'; return draw(); }
+    clear(); user = u; tell(u); if (u) mem.set('fr', '1'); if (!u) { state = 'login'; return draw(); }
     state = 'load'; draw(); const d = await F.getDoc(mine()); if (user !== u) return;
     my = Object.assign({ name: '', token: '' }, d.data()); state = 'ready'; err = '';
     if (my.name) await ready(); draw(); await lookup();
@@ -114,12 +115,13 @@
   function draw() {
     if (!shown) return;
     const list = friends.map(f => Object.assign({ f }, info(f))).sort((a, b) => b.o - a.o);
-    const form = state === 'ready' && (!my.name || naming), key = JSON.stringify(form ? [state, err, 'form'] : [state, err, tip, my, invite, asking, token, list.map(x => [x.f, x.t, x.join])]);      // 入力の途中で作り直さない if (key === last) return; last = key;
+    const form = state === 'ready' && (!my.name || naming), key = JSON.stringify(form ? [state, err, 'form'] : [state, err, tip, my, invite, asking, token, list.map(x => [x.f, x.t, x.join])]);      // 入力の途中で作り直さない
+    if (key === last) return; last = key;
     const out = [], p = (t, c) => out.push(mk('p', c, t)); if (err) p(err, 'ferr');
     if (state === 'off') out.push(btn('もう一度つなぐ', () => { err = ''; return load(); }));
     else if (state === 'load') p('読み込み中…');
     else if (state === 'login') {
-      if (token) p('フレンドのリンクを受け取りました'); p('Kalenderと同じGoogleアカウントでログインします。');
+      if (token) p('フレンドのリンクを受け取りました'); p('Kalenderと同じGoogleアカウントでログインします。コインと景品も、アカウントに保存されます。');
       if (inApp && !emu) p('このアプリの中ではログインできません。メニューから「ブラウザで開く」を選んでください。', 'ferr'); else out.push(btn('Googleでログイン', login));
     } else if (form) out.push(nameForm());
     else {
@@ -146,6 +148,8 @@
   }
 
   window.Friends = {
+    // コインと景品の保存（js/wallet.js）が使う、ログインの窓口
+    account: { inApp: inApp && !emu, start: () => { if (!boot) err = ''; return load(); }, login, err: () => err, failed: () => state === 'off', watch: f => { tell = f; }, tools: () => ({ F, db }) },
     on: () => state === 'ready' && !!(my && my.name),
     open(t) { if (t) { token = t; invite = null; } shown = true; last = ''; asking = null; naming = false; tip = ''; draw(); load().then(() => { watch(); return lookup(); }).catch(fail); },
     close() { if (shown) { shown = false; watch(); } },

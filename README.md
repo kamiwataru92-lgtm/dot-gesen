@@ -73,6 +73,7 @@
 | `js/hub.js` | 入口のネオン画面 |
 | `js/net.js` | オンライン通信（Supabase Realtime の中継のみ。DBは使わない） |
 | `js/p2p.js` | 端末同士を直接つなぐ通信（WebRTC。どうぶつスパイで使う） |
+| `js/wallet.js` | コイン・景品・着せかえをアカウントに保存する |
 | `js/friends.js` | フレンドの登録・一覧・今いる部屋（Firebase） |
 | `firestore.rules` | Firebase のデータを読み書きできる人の決まり（Kalender と共用） |
 | `js/main.js` | どのゲームにも共通の画面・部屋・進行。部屋を作った人の端末が審判になる |

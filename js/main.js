@@ -36,7 +36,7 @@
   function go(to) {
     place = to; const game = to === 'game';
     $('hub').hidden = game || to === 'gacha'; $('cab').hidden = !game; $('gacha').hidden = to !== 'gacha'; document.body.className = game ? G.look : to === 'gacha' ? 'gc' : 'neon';
-    if (to === 'gacha') GachaUI.open(); GachaUI.coins();
+    if (to === 'gacha') { GachaUI.open(); Wallet.open(); } GachaUI.coins();
     ['home', 'list', 'friends'].forEach(i => { $(i).hidden = i !== to; }); if (to === 'friends') Friends.open(); else Friends.close(); scrollTo(0, 0);
   }
   document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { beep(520, .06, 780); go(b.dataset.go); if (b.id === 'myicon') GachaUI.book(); }; });
