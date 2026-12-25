@@ -39,7 +39,7 @@
         b.onclick = () => { load(); if (app) S.app = p.n; else S.eq[k] = p.n; save(); if (k === 5) Icons.apply(S.app); SFX(660, .07, 990); redraw(); }; d.append(b);
       });
       w.append(mk('h3', '', app ? 'アプリアイコン' : k === 5 ? 'プレイヤーアイコン' : '重さ' + (k + 1) + 'の重り'));
-      if (k === 5) w.append(mk('p', '', app ? 'ゲームのトップ画面と、スマホのホーム画面に追加したときのアイコンです。ホーム画面のほうは、変えたあとに追加し直すと変わります。先にガチャの画面でログインして、コインと景品を保存してください。' : 'オンライン対戦で、名前の横に出ます。'));
+      if (k === 5) w.append(mk('p', '', app ? 'スマホのホーム画面に追加したときのアイコンです。変えたあとに追加し直すと変わります。先にガチャの画面でログインして、コインと景品を保存してください。' : 'オンライン対戦で、名前の横に出ます。'));
       d.className = 'cards'; w.append(d); return w;
     }));
   }
@@ -135,7 +135,7 @@
   }
   Icons.apply(S.app); addEventListener('dg-photo', () => { Icons.apply(S.app); if (!run && !$('gacha').hidden && !$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } });
   window.GachaUI = {
-    open, book: () => { open(); book(); }, coins, eq: () => S.eq.slice(0, 5), icon: () => G.look(S, 5, S.eq[5]),
+    open, coins, eq: () => S.eq.slice(0, 5), icon: () => G.look(S, 5, S.eq[5]),
     reward: (game, lost, drops) => { load(); const c = G.reward(S, game, lost, drops); save(); coins(); return c; },
     data: () => { load(); return G.fix(S); },
     // アカウントと合わせた中身を入れる（演出の途中なら、画面は終わってから変わる）
