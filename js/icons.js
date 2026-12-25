@@ -79,12 +79,11 @@
   }
   // 左上が x, y で、1辺が size
   function draw(ctx, n, x, y, size) { if (MOVE[n]) step(n); ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, size, size, size * .19); ctx.clip(); ctx.imageSmoothingEnabled = !!photo[n]; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tile(n), x, y, size, size); ctx.restore(); }
-  // アプリのアイコンを、トップ画面・タブ・ホーム画面用に設定する（ホーム画面には、追加したときの絵が使われる）
+  // アプリのアイコンを、タブとホーム画面用に設定する（ホーム画面には、追加したときの絵が使われる）
   function apply(app) {
     for (const i of ['ico', 'touch']) document.getElementById(i).setAttribute('href', 'icons/' + app + '.png');
     const word = ICONS[app] === CENTRE ? 'CENTRE' : 'CENTER';      // アプリのアイコンが GAME CENTRE の間は、題字とアプリの名前もそろえる
-    document.querySelector('#home h1 span:last-child').textContent = word; document.title = 'GAME ' + word; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'GAME ' + word;
-    const c = document.getElementById('myicon').firstElementChild; c.width = c.height = 160; draw(c.getContext('2d'), app, 0, 0, 160);
+    document.querySelector('#capN + i').textContent = word.slice(3); document.title = 'GAME ' + word; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'GAME ' + word;
   }
   // 写真は暗号化して置いてある。合言葉で入った人の画面でだけ開ける
   async function open(n) {
