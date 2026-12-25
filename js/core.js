@@ -9,6 +9,7 @@
   const HALF = 170, THICK = 5, FLOOR = 74, EDGE = 160;            // 板の半分の長さ・厚み、軸から地面まで、落とせる端
   const MAX = .3, DT = 1 / 60, G = 620;                             // 崩れる傾き（ラジアン）
   const LIMIT = 500, REST = 400, SLOW = 2500000;                    // 軸のばね、軸の摩擦（重さ×距離がこれ以下なら動かない）、ゆっくり動かす強さ。摩擦が強いので少しの偏りでは傾かない
+  const FAST = 200;                                                 // 落ちる速さの上限。高い所から落としても、勢いで崩れにくくする
   const GRIP = .95, SLIP = .12;                                     // 面の摩擦。強めなので、傾いてもほとんど滑らない
 
   // 同じ種と番号なら、どの端末でも同じ結果になる乱数
@@ -52,7 +53,7 @@
 
   function step(w) {
     const B = w.b, n = B.length; w.t += DT;
-    for (let i = 0; i < n; i++) { const b = B[i]; if (b.im) b.vy += G * DT; b.c = cos(b.a); b.s = sin(b.a); }
+    for (let i = 0; i < n; i++) { const b = B[i]; if (b.im) b.vy = w.broken ? b.vy + G * DT : Math.min(b.vy + G * DT, FAST); b.c = cos(b.a); b.s = sin(b.a); }
     const P = B[0]; if (!w.broken) P.w -= (P.a * LIMIT / MAX * G + P.w * SLOW) * P.ii * DT;       // 軸のばね
     const C = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (j > 1) hit(B[i], B[j], C, i, j);
     for (const c of C) {
@@ -79,53 +80,75 @@
   // 重りのてっぺんの高さ（上が負）と、落とし始める高さ
   const topOf = w => w.b.slice(2).reduce((m, b) => Math.min(m, b.y - b.hw * Math.abs(sin(b.a)) - b.hh * Math.abs(cos(b.a))), -THICK);
   const dropY = w => topOf(w) - 62;
-  const fix = c => ({ x: Math.max(-EDGE, Math.min(EDGE, Math.round(c.x))), r: c.r ? 1 : 0 });
-  function add(w, it) { const k = KINDS[it.k]; w.b.push(body(it.x, dropY(w), 0, (it.r ? k.bh : k.bw) / 2, (it.r ? k.bw : k.bh) / 2, k.w, { k: it.k, by: it.by, r: it.r })); w.calm = 0; w.t = 0; return w; }
+  // つまんだ重りを、積んである重りにめり込まない所まで下げられる高さ（下が正）
+  function limit(w, x, a, k) {
+    const K = KINDS[k], b = body(x, 0, a, K.bw / 2, K.bh / 2, 1), out = []; w.b.concat(b).forEach(q => { q.c = cos(q.a); q.s = sin(q.a); });
+    for (b.y = topOf(w) - b.hw - b.hh - 2; b.y < 40; b.y += 3) { for (let i = 0; i < w.b.length; i++) hit(w.b[i], b, out, i, 0); if (out.length) break; }
+    return Math.floor(b.y) - 6;
+  }
+  // 落とす場所を整える。x・y は中心、a は傾き（1/100 ラジアン）。y がなければ、置ける所の少し上
+  function fix(w, c, k) {
+    const n = (v, m) => Math.max(-m, Math.min(m, Math.round(Number.isFinite(v) ? v : 0))), x = n(c.x, EDGE), a = n(c.a, 628), low = limit(w, x, a / 100, k);
+    return { x, y: Number.isFinite(c.y) ? Math.max(Math.floor(dropY(w)) - 60, Math.min(low, Math.round(c.y))) : low - 14, a };
+  }
+  function add(w, it) { const k = KINDS[it.k], p = it.y == null ? fix(w, it, it.k) : it; w.b.push(body(p.x, p.y, (p.a || 0) / 100, k.bw / 2, k.bh / 2, k.w, { k: it.k, by: it.by })); w.calm = 0; w.t = 0; return w; }
   // 1コマ進めて、落ち着いたら true。落ち着いたところで速さを 0 にして、次の人に渡す
   function run(w) {
-    step(w); if (w.broken) return false; const quiet = w.b.every(b => Math.abs(b.vx) + Math.abs(b.vy) < 5 && Math.abs(b.w) < .06);
-    w.calm = quiet ? w.calm + 1 : 0; if (w.calm < 18 && w.t < 7) return false;
+    step(w); if (w.broken) return false; w.calm++; if (w.calm % 18) return false;
+    // 細かな震えに惑わされないように、0.3秒ごとの位置を比べて、ほとんど動いていなければ落ち着いたとみなす
+    const still = w.calm > 18 && w.b.every(b => Math.abs(b.x - b.ox) + Math.abs(b.y - b.oy) < .9 && Math.abs(b.a - b.oa) < .012); w.b.forEach(b => { b.ox = b.x; b.oy = b.y; b.oa = b.a; });
+    if (!still && w.t < 6) return false;
     w.b.forEach(b => { b.vx = b.vy = b.w = 0; }); w.c = []; return true;
   }
   // 落とした結果。壊れたら broken に理由が入る
   function settle(w, it) { w = add(copy(w), it); while (!run(w) && !w.broken); return w; }
   // 置いた順番から、今のシーソーを作る（途中から来た人の端末でも同じになる）
-  const memo = { key: '', w: null }, keyOf = l => l.map(i => [i.x, i.r, i.k].join()).join('/');
+  const memo = { key: '', w: null }, keyOf = l => l.map(i => [i.x, i.y, i.a, i.k].join()).join('/');
   function build(items) {
     const key = keyOf(items); if (memo.w && memo.key === key) return memo.w; let w, from = 0;
     if (memo.w && items.length && memo.key === keyOf(items.slice(0, -1))) { w = memo.w; from = items.length - 1; } else w = world();
     for (let i = from; i < items.length && !w.broken; i++) w = settle(w, items[i]); memo.key = key; memo.w = w; return w;
   }
 
-  const alive = s => s.players.filter(p => !p.out).length;
+  // dead: 崩して脱落した人。最後の1人になるまで続ける
+  const inn = p => !p.out && !p.dead, alive = s => s.players.filter(inn).length;
   function nextTurn(s, from) {
-    for (let i = 1; i <= s.players.length; i++) { const j = (from + i) % s.players.length; if (!s.players[j].out) return j; }
+    for (let i = 1; i <= s.players.length; i++) { const j = (from + i) % s.players.length; if (inn(s.players[j])) return j; }
     return from;
   }
   function start(s, seed) {
-    // 負けた人が次の先手
+    // 最後に負けた人が次の先手
+    s.players.forEach(p => { p.dead = 0; });
     const first = s.loser == null ? Math.floor(rnd(seed, 777) * s.players.length) : Math.min(s.loser, s.players.length - 1);
-    return Object.assign(s, { phase: 'play', seed, items: [], last: null, loser: null, why: '', turn: s.players[first].out ? nextTurn(s, first) : first, tk: s.tk + 1 });
+    return Object.assign(s, { phase: 'play', seed, items: [], prev: null, round: 0, total: 0, last: null, loser: null, winner: null, why: '', turn: s.players[first].out ? nextTurn(s, first) : first, tk: s.tk + 1 });
+  }
+  const next = s => kind(s.seed + (s.round || 0) * 1009, s.items.length);        // 次に落とす重り
+  function close(s) {      // 残りが1人になった
+    s.phase = 'over'; const i = s.players.findIndex(inn); s.winner = i < 0 ? null : i; if (i >= 0) s.players[i].win++;
   }
   function move(s, c) {
     if (s.phase !== 'play' || !c || !Number.isFinite(c.x)) return false;
-    build(s.items); const it = Object.assign(fix(c), { k: kind(s.seed, s.items.length), by: s.turn }); s.last = it; s.items.push(it); s.tk++; const why = build(s.items).broken;
-    if (why) { s.phase = 'over'; s.why = why; s.loser = s.turn; s.players[s.turn].loss++; } else s.turn = nextTurn(s, s.turn);
+    const k = next(s), it = Object.assign(fix(build(s.items), c, k), { k, by: s.turn }); s.last = it; s.prev = null; s.items.push(it); s.total++; s.tk++; const why = build(s.items).broken;
+    if (!why) { s.turn = nextTurn(s, s.turn); return true; }
+    s.why = why; s.loser = s.turn; s.players[s.turn].dead = alive(s);      // 順位
+    // 残りが1人か、CPU だけになったら終わり。まだいれば、新しいシーソーで続ける（prev は崩れるところを見せるため）
+    if (alive(s) < 2) close(s); else if (!s.players.some(p => inn(p) && !p.cpu)) { s.phase = 'over'; s.winner = null; }
+    else { s.prev = s.items; s.items = []; s.round++; s.turn = nextTurn(s, s.turn); }
     return true;
   }
   const lean = w => w.b[0].a / MAX;      // -1〜1。±1 をこえると崩れる
   // CPU：いくつかの場所を実際に試して、傾きが小さくなるところをえらぶ。手元が少しずれる
   // 1回で全部計算すると画面が止まるので、next() で1か所ずつ試し、終わったら答えを返す
   function plan(s, r) {
-    const w = build(s.items), k = kind(s.seed, s.items.length); let best = null, bv = 1e9;
-    const l = lean(w), all = Array.from({ length: 9 }, (_, i) => ({ x: Math.round(-l * 90 / KINDS[k].w * 2 + (r() - .5) * 200), r: i % 5 === 4 ? 1 : 0 }));
+    const w = build(s.items), k = next(s); let best = null, bv = 1e9;
+    const l = lean(w), all = Array.from({ length: 9 }, (_, i) => ({ x: Math.round(-l * 90 / KINDS[k].w * 2 + (r() - .5) * 200), a: i % 5 === 4 ? 157 : 0 }));
     return { next() {
-      if (!all.length) return fix({ x: best.x + (r() + r() - 1) * 26, r: best.r });
-      const c = fix(all.pop()), q = settle(w, Object.assign({ k, by: 0 }, c)), v = q.broken ? 50 : Math.abs(lean(q)) + -topOf(q) / 700 + r() * .25; if (v < bv) { bv = v; best = c; } return null;
+      if (!all.length) return fix(w, { x: best.x + (r() + r() - 1) * 26, a: best.a }, k);
+      const c = fix(w, all.pop(), k), q = settle(w, Object.assign({ k, by: 0 }, c)), v = q.broken ? 50 : Math.abs(lean(q)) + -topOf(q) / 700 + r() * .25; if (v < bv) { bv = v; best = c; } return null;
     } };
   }
   function think(s, r) { const p = plan(s, r); let c; while (!(c = p.next())); return c; }
-  const fresh = () => ({ phase: 'lobby', players: [], items: [], last: null, loser: null, why: '', turn: 0, tk: 0, seed: 1 });
-  root.Core = { KINDS, HALF, FLOOR, EDGE, MAX, DT, rnd, kind, sin, cos, world, copy, step, run, add, settle, build, topOf, dropY, lean, fix, alive, nextTurn, start, move, plan, think, fresh };
+  const fresh = () => ({ phase: 'lobby', players: [], items: [], last: null, prev: null, round: 0, total: 0, loser: null, winner: null, why: '', turn: 0, tk: 0, seed: 1 });
+  root.Core = { KINDS, HALF, FLOOR, EDGE, MAX, DT, rnd, kind, sin, cos, world, copy, step, run, add, settle, build, topOf, dropY, lean, limit, fix, next, close: s => { close(s); s.why = 'left'; s.prev = null; s.tk++; }, alive, nextTurn, start, move, plan, think, fresh };
   if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

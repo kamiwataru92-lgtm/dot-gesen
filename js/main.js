@@ -119,7 +119,7 @@
   const gather = () => { s.players = s.players.filter(p => !p.out).concat(wait).slice(0, 4); wait = []; };
   function leave(i) {
     if (s.phase !== 'play') { remap(() => s.players.splice(i, 1)); if (s.players.length < 2) toLobby(); }
-    else { s.players[i].out = true; if (C.alive(s) < 2) toLobby(); else if (s.turn === i) { s.turn = C.nextTurn(s, i); s.last = null; s.tk++; } }
+    else { s.players[i].out = true; if (C.alive(s) < 2) { if (C.close && s.players.filter(p => !p.out).length > 1) C.close(s); else toLobby(); } else if (s.turn === i) { s.turn = C.nextTurn(s, i); s.last = null; s.tk++; } }
     push();
   }
   function toLobby() { gather(); s.phase = 'lobby'; s.items = []; s.last = null; REF.forEach(r => { s[r] = null; }); s.tk++; }
@@ -147,7 +147,7 @@
     document.body.classList.toggle('play', mode !== 'menu' && s.phase !== 'lobby');
     if (s.phase === 'lobby') G.idle();
     const w = $('who'), shown = G.shown() || s; w.hidden = mode === 'menu' || !s.players.length;
-    w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out ? ' out' : '')); l.style.setProperty('--c', G.color(p, i)); l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : G.stat(p))); return l; }));
+    w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out || (G.down && G.down(p)) ? ' out' : '')); l.style.setProperty('--c', G.color(p, i)); l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : G.stat(p))); return l; }));
     const g = [mode, s.phase, G.busy(), s.players.length, mine(), note, pressed, host, s.open, Friends.on(), G.sig()].join(); if (g === sig || mode === 'menu') return; sig = g;
     if (s.phase === 'lobby') return lobby();
     if (s.phase === 'over' && !G.busy()) return over();

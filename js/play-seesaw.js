@@ -1,46 +1,70 @@
 // シーソーの進行と見せ方。落とした場所だけを送り合い、動きは全員の端末で同じ計算をする
 (window.Games = window.Games || {}).seesaw = A => {
-  const C = Core, { $, el, now, beep } = A, TURN = 20, SPEED = 170;
-  // w: 今見えているシーソー  n: 乗せ終えた数  sim: 動いている途中か  x・r: 落とす場所と向き
-  const blank = () => ({ tk: 0, n: 0, w: C.world(), sim: false, acc: 0, last: now(), t0: now(), hold: 0, end: 0, x: 0, r: 0, goal: null, plan: null, zoom: 1, tall: 0 });
-  let v = blank(), lastSec = 0, keys = {}, drag = null;
+  const C = Core, { $, el, now, beep } = A, TURN = 25, SPEED = 170;
+  // w: 今見えているシーソー  n: 乗せ終えた数  sim: 動いている途中か  hold: つまんでいる重り  cpu: CPU がつまんでいる重り
+  const blank = () => ({ tk: 0, n: 0, w: C.world(), sim: false, acc: 0, last: now(), t0: now(), end: 0, hold: null, cpu: null, goal: null, plan: null, zoom: 1, tall: 0 });
+  let v = blank(), lastSec = 0, keys = {};
   C.KINDS.forEach((k, i) => { const d = el('div'), c = el('canvas'); Skins.icon(c, i, 0); d.append(c, el('div', '', '重さ' + k.w)); $('book').append(d); });
   const busy = () => v.tk !== A.s.tk, live = () => A.mode !== 'menu' && A.s.phase === 'play' && !busy(), open = () => live() && A.mine() && A.pressed == null && !$('how').open;
-  const DEMO = [[-95, 3], [88, 4], [-100, 1], [92, 2], [-20, 2], [30, 0], [-92, 0]].reduce((w, [x, k], i) => C.settle(w, { x, k, r: 0, by: i % 4 }), C.world());
-  const kindNow = () => C.kind(A.s.seed, A.s.items.length);
+  const DEMO = [[-95, 3], [88, 4], [-100, 1], [92, 2], [-20, 2], [30, 0], [-92, 0]].reduce((w, [x, k], i) => C.settle(w, { x, k, by: i % 4 }), C.world());
+  const kindNow = () => C.next(A.s);
 
   const caption = left => { const p = A.cur(); return A.note || (A.mine() && !p.here ? 'あなたの番！' : p.name + 'の番') + '　重さ' + C.KINDS[kindNow()].w + (left <= 5 ? '　あと' + Math.max(0, left) : ''); };
-  function button() {
-    if ($('btn')) return; A.say(''); const b = el('button', 'big', 'おとす'), c = el('p', '', ''), t = el('button', 'key', '回す'), d = el('div', 'drop'); b.id = 'btn'; t.id = 'spin'; b.type = t.type = 'button'; c.id = 'cap';
-    b.onclick = press; t.onclick = spin; d.append(t, b); A.panel(c, d);
+  function hand() {
+    if ($('tray')) return; A.say(''); const c = el('p', '', ''), t = el('canvas'), h = el('p', 'tip', ''); c.id = 'cap'; t.id = 'tray'; h.id = 'tip'; t.onpointerdown = grab; A.panel(c, t, h);
   }
   function turn() {
-    if (!busy() && A.s.phase === 'play') { button(); const c = caption(99); if ($('cap').textContent !== c) $('cap').textContent = c; } else { A.say(''); if (!$('btn')) button(); }
-    $('btn').disabled = $('spin').disabled = !open();
+    hand(); if (busy() || A.s.phase !== 'play') A.say(''); else { const c = caption(99); if ($('cap').textContent !== c) $('cap').textContent = c; }
+    $('tip').textContent = open() ? '重りをつまんで動かし、はなすと落ちます。\n真ん中をつまむと横向き、端をつまむと縦向き' : ''; $('tray').classList.toggle('on', open());
   }
-  function spin() { if (open()) { v.r = v.r ? 0 : 1; beep(600, .06, 900); } }
-  function press() { if (!$('btn') || !open()) return; beep(880, .07, 440); A.choose(C.fix({ x: v.x, r: v.r })); }
-  // 指でなぞった場所に動かす
-  const cv = $('cg'), aim = e => { v.x = Math.max(-C.EDGE, Math.min(C.EDGE, Seesaw.pick(cv, e.clientX, v.zoom))); };
-  const on = () => $('btn') && open();
-  cv.addEventListener('pointerdown', e => { if (!on() || e.button) return; drag = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch { /* なくても動かせる */ } aim(e); });
-  cv.addEventListener('pointermove', e => { if (on() && drag === e.pointerId) aim(e); });
-  ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { drag = null; }));
+  // ---- 重りをつまむ。つまんだ所を軸に、重力でぶら下がって揺れる ----
+  const cv = $('cg'), on = () => $('tray') && open();
+  // f: つまんだ所（-1 左端 〜 1 右端）。真ん中は上の辺をつまむので横向きのまま、端は下に垂れて縦向きになる
+  function take(f) { const K = C.KINDS[kindNow()], mid = Math.abs(f) < .4; return { k: kindNow(), gx: mid ? 0 : Math.max(-1, Math.min(1, f)) * (K.bw / 2 - 2), gy: mid ? -K.bh / 2 : 0, a: 0, va: 0, px: null, py: 0, vx: 0, vy: 0 }; }
+  function grab(e) {
+    if (!on() || e.button || v.hold) return; e.preventDefault(); const r = $('tray').getBoundingClientRect(), k = kindNow(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, z = Seesaw.big(k), K = C.KINDS[k];
+    if (Math.abs(dx) > K.bw / 2 * z + 28 || Math.abs(dy) > K.bh / 2 * z + 28) return;
+    v.hold = Object.assign(take(dx / (K.bw / 2 * z)), { id: e.pointerId, lift: e.pointerType === 'touch' ? 46 : 0, home: true }); follow(e); beep(600, .06, 900);
+  }
+  function follow(e) { const h = v.hold, r = $('tray').getBoundingClientRect(); h.cx = e.clientX; h.cy = e.clientY - h.lift; h.home = e.clientY > r.top && e.clientY < r.bottom && e.clientX > r.left && e.clientX < r.right; }
+  const held = e => v.hold && v.hold.id === e.pointerId && on();
+  addEventListener('pointermove', e => { if (held(e)) follow(e); });
+  addEventListener('pointerup', e => { if (!held(e)) return; follow(e); if (v.hold.home) v.hold = null; else release(); });      // 手元に戻したら、つまみ直せる
+  addEventListener('pointercancel', e => { if (held(e)) v.hold = null; });
+  function release() {
+    if (!on()) return; const h = v.hold, c = C.fix(v.w, h && h.px != null ? { x: h.x, y: h.y, a: h.a * 100 } : { x: 0 }, kindNow());
+    v.sent = Object.assign({ gx: h ? h.gx : 0, gy: h ? h.gy : 0 }, c); v.hold = null; beep(880, .07, 440); A.choose(c);
+  }
+  function swing(h, dt) {
+    const K = C.KINDS[h.k], I = (K.bw * K.bw + K.bh * K.bh) / 12 + h.gx * h.gx + h.gy * h.gy; let to;
+    if (h.id == null) { h.kx = Math.max(-C.EDGE, Math.min(C.EDGE, h.kx + ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * SPEED * dt)); to = { x: h.kx, y: C.dropY(v.w) }; } else to = Seesaw.pick(cv, h.cx, h.cy, v.zoom);
+    if (h.px == null) { h.px = to.x; h.py = Math.min(to.y, 0); }
+    const n = 4, d = Math.max(.001, dt / n), cap = (x, m) => Math.max(-m, Math.min(m, x));
+    for (let i = 0; i < n; i++) {
+      const q = 1 - Math.exp(-22 * d), nx = h.px + (to.x - h.px) * q, ny = h.py + (to.y - h.py) * q, ux = (nx - h.px) / d, uy = (ny - h.py) / d, ax = cap((ux - h.vx) / d, 5000), ay = cap((uy - h.vy) / d, 1500);
+      h.px = nx; h.py = ny; h.vx = ux; h.vy = uy; const c = Math.cos(h.a), s = Math.sin(h.a), rx = -h.gx * c + h.gy * s, ry = -h.gx * s - h.gy * c;
+      h.va = cap((h.va + (rx * (2600 - ay) + ry * ax) / I * d) * Math.exp(-5 * d), 14); h.a += h.va * d;
+    }
+    if (Math.abs(h.a) > Math.PI) h.a -= Math.sign(h.a) * Math.PI * 2;
+    const c = Math.cos(h.a), s = Math.sin(h.a), rx = -h.gx * c + h.gy * s, ry = -h.gx * s - h.gy * c;
+    h.x = cap(h.px + rx, C.EDGE); const y = h.py + ry; h.y = Math.max(C.dropY(v.w) - 60, Math.min(C.limit(v.w, h.x, h.a, h.k), y)); if (h.y !== y) { h.py = h.y - ry; h.vy = 0; } if (Math.abs(h.x - h.px - rx) > .01) { h.px = h.x - rx; h.vx = 0; }
+  }
   addEventListener('keydown', e => {
-    if (!on() || /INPUT/.test(e.target.tagName)) return;
-    if (/^Arrow(Left|Right)$/.test(e.code)) { keys[e.code] = 1; e.preventDefault(); }
-    if (e.code === 'ArrowUp' && !e.repeat) { e.preventDefault(); spin(); }
-    if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && e.target.id !== 'spin') { e.preventDefault(); press(); }
+    if (!on() || /INPUT|BUTTON/.test(e.target.tagName) || !/^(Arrow(Left|Right|Up)|Space|Enter)$/.test(e.code)) return; e.preventDefault(); if (e.repeat) return;
+    if (/Left|Right/.test(e.code)) keys[e.code] = 1; const h = v.hold; if (h && h.id != null) return;
+    if (!h) v.hold = Object.assign(take(0), { kx: 0 }); else if (e.code === 'ArrowUp') { v.hold = Object.assign(take(h.gx ? 0 : 1), { kx: h.kx, a: h.a }); beep(600, .06, 900); }
+    if (h && /Space|Enter/.test(e.code)) release();
   });
   addEventListener('keyup', e => { delete keys[e.code]; }); addEventListener('blur', () => { keys = {}; });
 
-  function ready(t) { v.tk = A.s.tk; v.t0 = t; v.x = v.r = 0; v.goal = v.plan = null; drag = null; A.refresh(); if (A.s.phase === 'play' && A.mine()) beep(660, .08, 990); }
+  function ready(t) { v.tk = A.s.tk; v.t0 = t; v.hold = v.cpu = v.goal = v.plan = null; A.refresh(); if (A.s.phase === 'play' && A.mine()) beep(660, .08, 990); }
   function frame(t) {
     const s = A.s, dt = Math.min(.1, t - v.last); v.last = t;
     // 新しい重りが来たら、落ちて落ち着くまでを見せてから次の番へ
     if (s.phase !== 'lobby' && busy() && !v.sim) {
       A.pressed = null;
-      if (s.last && s.items.length === v.n + 1) { v.w = C.add(C.copy(v.w), s.items[v.n]); v.n++; v.sim = true; v.acc = 0; v.end = 0; v.hit = false; A.refresh(); }
+      const l = s.phase === 'play' && s.prev && s.prev.length === v.n + 1 ? s.prev : s.items;      // prev: 崩れた回の最後の1個
+      if (s.last && l.length === v.n + 1 && !v.w.broken) { v.w = C.add(C.copy(v.w), l[v.n]); v.n++; v.sim = true; v.acc = 0; v.end = 0; v.hit = false; A.refresh(); }
       else { v.w = C.copy(C.build(s.items)); v.n = s.items.length; if (v.w.broken) for (let i = 0; i < 110; i++) C.step(v.w); ready(t); }
     }
     if (v.sim) {
@@ -48,33 +72,41 @@
       while (v.acc >= C.DT && !done) {
         v.acc -= C.DT; const b = v.w.b[v.w.b.length - 1], was = v.w.broken, vy = b.vy; done = C.run(v.w);
         if (!v.hit && vy > 60 && b.vy < vy * .6) { v.hit = true; beep(210 - b.k * 28, .13, 60, 'square', 0, .09); }
-        if (v.w.broken && !was) { v.end = t + 1.8; beep(300, .9, 40, 'sawtooth', 0, .08); beep(120, .5, 30, 'square', .2, .08); }
+        if (v.w.broken && !was) { v.end = t + 1.8; if (s.phase === 'play' && s.prev) { const p = s.players[s.loser]; v.end = t + 2.6; A.say((p ? p.name : '？') + 'が脱落！\n残り' + C.alive(s) + '人'); } beep(300, .9, 40, 'sawtooth', 0, .08); beep(120, .5, 30, 'square', .2, .08); }
       }
-      if (done || (v.end && t > v.end)) { v.sim = false; if (s.items.length === v.n || s.phase === 'lobby') ready(t); }
+      if (done || (v.end && t > v.end)) { v.sim = false; if (v.w.broken && s.phase === 'play') { v.w = C.world(); v.n = 0; } if (s.items.length === v.n || s.phase === 'lobby') ready(t); }
     }
     const menu = A.mode === 'menu' || s.phase === 'lobby', L = live(); let mark = null;
     if (L) {
       const p = A.cur(), past = t - v.t0, left = Math.ceil(TURN - past);
       if (A.host && p.cpu) {
         if (!v.goal) { v.plan = v.plan || C.plan(s, Math.random); v.goal = v.plan.next(); }
-        else { const d = v.goal.x - v.x, m = SPEED * dt; v.x += Math.max(-m, Math.min(m, d)); if (past > .5) v.r = v.goal.r; if (Math.abs(d) < 1 && past > 1) A.act(v.goal); }
+        else {
+          const c = v.cpu = v.cpu || { x: 0, y: C.dropY(v.w), a: 0 }, m = SPEED * dt, go = (a, b, m) => a + Math.max(-m, Math.min(m, b - a)), K = C.KINDS[kindNow()], up = v.goal.a !== 0;
+          c.gx = up ? -K.bw / 2 + 2 : 0; c.gy = up ? 0 : -K.bh / 2; c.a = go(c.a, v.goal.a / 100, dt * 4); c.x = go(c.x, v.goal.x, m); if (Math.abs(c.x - v.goal.x) < 1) c.y = go(c.y, v.goal.y, m);
+          if (past > 1 && Math.abs(c.x - v.goal.x) + Math.abs(c.y - v.goal.y) < 1 && Math.abs(c.a - v.goal.a / 100) < .01) A.act(v.goal);
+        }
       } else if (open()) {
-        const d = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (d) v.x = Math.max(-C.EDGE, Math.min(C.EDGE, v.x + d * SPEED * dt));
-        if (left !== lastSec) { if (left <= 5 && left > 0) beep(500, .05); if ($('cap')) $('cap').textContent = caption(left); } if (past > TURN) press();
-      } else if (A.online && A.host && past > TURN + 4) A.act({ x: 0, r: 0 });      // 反応がない人の分は審判が落とす
-      lastSec = left; const c = A.pressed || v; mark = { x: c.x, r: c.r, k: kindNow(), by: s.turn };
+        if (v.hold) swing(v.hold, dt);
+        if (left !== lastSec) { if (left <= 5 && left > 0) beep(500, .05); if ($('cap')) $('cap').textContent = caption(left); } if (past > TURN) release();
+      } else if (A.online && A.host && past > TURN + 4) A.act({ x: 0 });      // 反応がない人の分は審判が落とす
+      lastSec = left; const c = v.hold || v.cpu || (A.pressed && v.sent && Object.assign({}, v.sent, { a: v.sent.a / 100 })); if (c && c.x != null) mark = Object.assign({}, c, { k: kindNow(), by: s.turn, al: v.hold && v.hold.home ? .5 : 0 });
     }
+    if ($('tray')) Seesaw.tray($('tray'), L && !mark ? kindNow() : null, L ? ((s.players[s.turn].eq || [])[kindNow()] | 0) : 0, s.turn, !open());
     const w = menu ? DEMO : v.w, want = v.w.broken ? v.zoom : Seesaw.fit(w); v.zoom += (want - v.zoom) * Math.min(1, dt * 5);
-    Seesaw.draw(cv, { w, time: t, zoom: menu ? 1 : v.zoom, aim: mark, look: L && A.mine(), bare: menu, skins: menu ? [] : s.players.map(p => p.eq || []), shake: v.sim && v.end && v.end - t > 1.4 });
+    Seesaw.draw(cv, { w, time: t, zoom: menu ? 1 : v.zoom, aim: mark, look: L && A.mine(), bare: menu, skins: menu ? [] : s.players.map(p => p.eq || []), shake: v.sim && v.end && v.end - t > (s.phase === 'play' ? 2.2 : 1.4) });
   }
   return {
-    id: 'seesaw', title: 'シーソー', lead: '崩したら負け！', look: 'sw', core: C, cpus: [2], soloText: 'CPU 2人と対戦', rule: () => '',
-    color: (p, i) => Seesaw.TEAM[i], stat: p => '負け ' + p.loss,
-    valid: s => s.items.length < 300 && s.items.every(i => i && Number.isFinite(i.x) && C.KINDS[i.k]),
-    reset: () => { v = blank(); keys = {}; drag = null; }, busy, sig: () => '', shown: () => busy() && A.s.last && v.n >= A.s.items.length - 1 && { phase: 'play', turn: A.s.last.by },
+    id: 'seesaw', title: 'シーソー', lead: '崩したら脱落！', look: 'sw', core: C, cpus: [2], soloText: 'CPU 2人と対戦', rule: () => '',
+    color: (p, i) => Seesaw.TEAM[i], stat: p => p.dead && !busy() && A.s.phase !== 'lobby' ? '脱落' : '勝ち ' + (p.win - (busy() && A.s.phase === 'over' && A.s.players[A.s.winner] === p ? 1 : 0)), down: p => !!p.dead && !busy() && A.s.phase !== 'lobby',
+    valid: s => s.items.length < 300 && s.items.concat(Array.isArray(s.prev) ? s.prev : []).every(i => i && [i.x, i.y, i.a].every(Number.isFinite) && C.KINDS[i.k]),
+    reset: () => { v = blank(); keys = {}; }, busy, sig: () => '', shown: () => busy() && A.s.last && v.n >= A.s.items.length - 1 && { phase: 'play', turn: A.s.last.by },
     arrived: () => { if (A.s.tk < v.tk) v.tk = -1; },
     idle: () => { if (busy()) { const tk = A.s.tk; v = blank(); v.tk = tk; } },
     turn, frame, preview: (c, t) => Seesaw.draw(c, { w: DEMO, time: t, cover: true }),
-    result: () => { const s = A.s, p = s.players[s.loser] || { name: '？' }; return { msg: (s.why === 'fall' ? '重りが落ちた！\n' : '傾きすぎた！\n') + p.name + 'の負け', text: s.items.length - 1 + '個まで乗りました', next: p.name + 'から始まります', won: i => i !== s.loser }; }
+    result: () => {
+      const s = A.s, w = s.players[s.winner], p = s.players[s.loser], me = s.players.find(q => !q.cpu);      // w がいないのは、ひとりで遊んでいて自分が先に脱落したとき
+      return { msg: (s.why === 'left' ? '' : (s.why === 'fall' ? '重りが落ちた！\n' : '傾きすぎた！\n')) + (w ? w.name + 'の勝ち！' : me.name + 'は' + me.dead + '位'), text: '全部で' + s.total + '個落としました', next: p ? p.name + 'から始まります' : '', long: s.total >= Gacha.MIN, won: i => i === s.winner };
+    }
   };
 };
