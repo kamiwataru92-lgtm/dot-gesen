@@ -47,8 +47,10 @@
     HIDE,
     [DRAGON, '#3a0610', '#ff5a3c', { Y: '#ffd23f', G: '#2a2438', L: '#5b4f78', R: '#ff3b2e', K: '#fff', W: '#fff' }, null, '#ff9a3d'], [DIA, '#0c2b52', '#8ff4ff', { X: '#5fdcff', W: '#e8fdff', S: '#2c93d6', K: '#bff6ff' }, null, '#fff'],
     [COSMO, '#05030f', '#fff', { X: (x, y) => ['#ff6bd6', '#e05cf0', '#b45cff', '#8a5cff', '#6a6cff', '#4a8cff', '#2eb4ff', '#2ed6ff', '#2ee6e0', '#3df0b8', '#5cf59a', '#8cff8a'][y], W: '#fff', R: '#ffe14a', K: '#12083a' }, null, '#ffe14a'],
-    HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, ...EMOJI.map(() => HIDE), HIDE, HIDE, CENTER, CENTRE
-  ], PHOTOS = [13, 17, 18, 19, 20, 21, 22, 23, 40, 41];
+    HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, ...EMOJI.map(() => HIDE), HIDE, HIDE, CENTER, CENTRE, HIDE, HIDE
+  ], PHOTOS = [13, 17, 18, 19, 20, 21, 22, 23, 40, 41, 44, 45];
+  // 動く写真。コマを左上から並べた1枚の画像を、順に見せる
+  const MOVE = { 44: { count: 39, cols: 7, size: 144, ms: 67 }, 45: { count: 24, cols: 6, size: 144, ms: 100 } }, sheet = {}, live = new Map(), calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: true };
   // 色の並び（16×16。文字のアイコンは48×48）
   function pixels(n) {
     if (typeof ICONS[n] === 'function') return ICONS[n]();
@@ -64,19 +66,30 @@
     if (made[n]) return made[n]; const p = pixels(n), w = Math.sqrt(p.length), c = document.createElement('canvas'); c.width = c.height = w; const q = c.getContext('2d');
     p.forEach((v, i) => { q.fillStyle = v; q.fillRect(i % w, i / w | 0, 1, 1); }); return made[n] = c;
   }
+  // 今のコマを、もとの絵に写す
+  function step(n) {
+    const m = MOVE[n], s = sheet[n]; if (!s) return; const f = calm.matches ? 0 : Math.floor(performance.now() / m.ms) % m.count; if (s.at === f) return; s.at = f;
+    made[n].getContext('2d').drawImage(s.img, f % m.cols * m.size, Math.floor(f / m.cols) * m.size, m.size, m.size, 0, 0, 192, 192);
+  }
+  // 一度だけ描くキャンバス用。動く写真なら、画面に出ている間は描き直しつづける
+  function show(cv, n, x, y, size) { if (MOVE[n]) live.set(cv, { n, x, y, size, born: performance.now() }); else live.delete(cv); draw(cv.getContext('2d'), n, x, y, size); }
+  function tick() {
+    if (document.hidden || calm.matches) return;
+    live.forEach((o, cv) => { if (!cv.isConnected) { if (performance.now() - o.born > 2000) live.delete(cv); return; } if (!sheet[o.n] || !cv.offsetParent) return; const g = cv.getContext('2d'); g.clearRect(o.x, o.y, o.size, o.size); draw(g, o.n, o.x, o.y, o.size); });
+  }
   // 左上が x, y で、1辺が size
-  function draw(ctx, n, x, y, size) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, size, size, size * .19); ctx.clip(); ctx.imageSmoothingEnabled = !!photo[n]; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tile(n), x, y, size, size); ctx.restore(); }
+  function draw(ctx, n, x, y, size) { if (MOVE[n]) step(n); ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, size, size, size * .19); ctx.clip(); ctx.imageSmoothingEnabled = !!photo[n]; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tile(n), x, y, size, size); ctx.restore(); }
   // player はトップ画面のアイコン。app はタブとホーム画面用（ホーム画面には、追加したときの絵が使われる）
   function apply(player, app) {
     for (const i of ['ico', 'touch']) document.getElementById(i).setAttribute('href', 'icons/' + app + '.png');
     const word = ICONS[app] === CENTRE ? 'CENTRE' : 'CENTER';      // アプリのアイコンが GAME CENTRE の間は、題字とアプリの名前もそろえる
     document.querySelector('#home h1 span:last-child').textContent = word; document.title = 'GAME ' + word; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'GAME ' + word;
-    const c = document.getElementById('myicon').firstElementChild; c.width = c.height = 160; draw(c.getContext('2d'), player, 0, 0, 160);
+    const c = document.getElementById('myicon').firstElementChild; c.width = c.height = 160; show(c, player, 0, 0, 160);
   }
   // 写真は暗号化して置いてある。合言葉で入った人の画面でだけ開ける
   async function open(n) {
     const b = await Gate.unseal('icons/secret-' + n + '.bin?v=16'); if (!b) return; const u = URL.createObjectURL(new Blob([b], { type: new Uint8Array(b)[0] === 0x89 ? 'image/png' : 'image/jpeg' })), i = new Image(); i.src = u; await i.decode();
-    const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(i, 0, 0, 192, 192); URL.revokeObjectURL(u); made[n] = c; photo[n] = true; dispatchEvent(new Event('dg-photo'));
+    const c = document.createElement('canvas'); c.width = c.height = 192; made[n] = c; photo[n] = true; if (MOVE[n]) { sheet[n] = { img: i, at: -1 }; step(n); } else { c.getContext('2d').drawImage(i, 0, 0, 192, 192); URL.revokeObjectURL(u); } dispatchEvent(new Event('dg-photo'));
   }
   function emoji(e) {
     const c = document.createElement('canvas'), g = c.getContext('2d'), font = n => { g.font = n + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; return g.measureText(e); }; c.width = c.height = 192;
@@ -84,7 +97,8 @@
     g.fillStyle = '#fff'; g.fillText(e, 96 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, 96 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); return c;
   }
   if (typeof document !== 'undefined') EMOJI.forEach((e, i) => { made[FIRST + i] = emoji(e); photo[FIRST + i] = true; });
+  if (typeof document !== 'undefined') setInterval(tick, 67);
   if (root.Gate) PHOTOS.forEach(n => open(n).catch(e => console.warn(e)));
-  root.Icons = { COUNT: ICONS.length, pixels, draw, apply, hidden: n => ICONS[n] === HIDE, isPhoto: n => !!photo[n], fine: n => !!photo[n] || typeof ICONS[n] === 'function' };
+  root.Icons = { COUNT: ICONS.length, pixels, draw, show, apply, hidden: n => ICONS[n] === HIDE, isPhoto: n => !!photo[n], fine: n => !!photo[n] || typeof ICONS[n] === 'function' };
   if (typeof module !== 'undefined') module.exports = root.Icons;
 })(typeof window !== 'undefined' ? window : globalThis);

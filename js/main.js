@@ -148,7 +148,7 @@
     if (s.phase === 'lobby') G.idle();
     const w = $('who'), shown = G.shown() || s; w.hidden = mode === 'menu' || !s.players.length;
     w.classList.toggle('many', s.players.length > 2);
-    w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out || (G.down && G.down(p)) ? ' out' : '')); l.style.setProperty('--c', G.color(p, i)); if (Number.isInteger(p.ic)) { const c = el('canvas'); c.width = c.height = 96; Icons.draw(c.getContext('2d'), p.ic, 0, 0, 96); l.append(c); l.classList.add('ic'); } l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : G.stat(p))); return l; }));
+    w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out || (G.down && G.down(p)) ? ' out' : '')); l.style.setProperty('--c', G.color(p, i)); if (Number.isInteger(p.ic)) { const c = el('canvas'); c.width = c.height = 96; Icons.show(c, p.ic, 0, 0, 96); l.append(c); l.classList.add('ic'); } l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : G.stat(p))); return l; }));
     const g = [mode, s.phase, G.busy(), s.players.length, mine(), note, pressed, host, s.open, Friends.on(), G.sig()].join(); if (g === sig || mode === 'menu') return; sig = g;
     if (s.phase === 'lobby') return lobby();
     if (s.phase === 'over' && !G.busy()) return over();

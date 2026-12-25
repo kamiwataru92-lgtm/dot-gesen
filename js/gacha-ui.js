@@ -27,7 +27,7 @@
   // ---- コレクション ----
   function card(p, o = {}) {
     const has = o.has !== false, b = mk(o.tap ? 'button' : 'div', 'it ' + (p.r || '')); if (o.tap) b.type = 'button';
-    const c = mk('canvas'); Skins.icon(c, p.k, p.n, !has, true); b.append(mk('u', '', p.r || '基本'), c, mk('div', '', has ? p.name : '？？？')); return b;
+    const c = mk('canvas'); Skins.icon(c, p.k, p.n, false, true); if (!has) b.setAttribute('aria-label', (p.r || '基本') + ' ' + p.name + '（まだ持っていない）'); b.append(mk('u', '', p.r || '基本'), c, mk('div', '', p.name)); return b;
   }
   const redraw = () => { const y = scrollY; book(); scrollTo(0, y); };
   function book() {
