@@ -46,6 +46,7 @@
   }
   // 1つだけの絵。shadow: 未入手の影絵  dot: ドット絵のように粗く描く（表示は CSS の pixelated で大きくする）
   function icon(cv, k, n, shadow, dot) {
+    if (k === 5 && shadow) n = 0;      // 持っていないアイコンは、透明な絵でも形がわからないように、どれも同じ四角い影にする
     if (k === 5 && !shadow && Icons.isPhoto(n)) { cv.width = 216; cv.height = 204; cv.style.imageRendering = 'auto'; return Icons.draw(cv.getContext('2d'), n, 12, 6, 192); }
     const z = dot ? n || k === 5 ? 1 / 3 : 2 / 3 : 1, w = cv.width = 108 * z, h = cv.height = 102 * z, c = cv.getContext('2d');
     if (dot && k === 5) Icons.draw(c, n, 2, 1, 32); else if (n || k === 5) { c.setTransform(3 * z, 0, 0, 3 * z, 54 * z, 92 * z); draw(c, k, n); } else { g = c; c.setTransform(1.4 * z, 0, 0, 1.4 * z, 54 * z, 58 * z); block(k, 0); }
