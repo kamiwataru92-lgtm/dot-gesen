@@ -30,7 +30,7 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 .card b { font-size: 22px; line-height: 1.3; margin-top: 8px; font-weight: inherit; }
 .card small { font-size: 14px; }
 .card canvas, .card i { width: 100%; height: clamp(110px, 19dvh, 170px); display: block; }
-.card.seesaw { background: #7cc576; color: #18344c; font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 700; box-shadow: 0 0 10px #8fe0ff, 0 0 28px #2ee6ff99; }
+.card.seesaw { background: #33434a; color: #f2f7f5; font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 700; box-shadow: 0 0 10px #8fe0ff, 0 0 28px #2ee6ff99; }
 .card.gomoku { background: #7a1f1f; color: #fff3da; font-family: "Yuji Syuku", "Hiragino Mincho ProN", "Noto Serif JP", serif; border-color: #b98a4a; }
 .card.gomoku i { background:
   radial-gradient(circle 12px at 50% 50%, #505050, #111 11px, #0000 12px) 50% 50% / 25px 25px no-repeat,
@@ -96,8 +96,8 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 #rateT p { display: flex; justify-content: space-between; border-bottom: 1px solid #ddd; padding: 4px 0; } #rateT small { display: block; margin: 8px 0 14px; font-size: 14px; line-height: 1.6; }
 @media (max-height: 700px) { .banner { height: 34dvh; } #gacha main { gap: 8px; } .pulls button { min-height: 66px; } }
 
-/* ==== シーソー：空と草原 ==== */
-.sw { --ink: #24405a; background: #cdeefa; color: var(--ink); color-scheme: light; font: 700 16px/1.6 "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif; }
+/* ==== シーソー：実験室 ==== */
+.sw { --ink: #24405a; background: #b4c8c4; color: var(--ink); color-scheme: light; font: 700 16px/1.6 "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif; }
 .sw :focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
 .cab { width: min(100%, 460px); min-height: 100dvh; margin: auto; display: flex; flex-direction: column; background: #7cc576; }
 .screen { position: relative; aspect-ratio: 1; width: 100%; max-height: 50dvh; background: #cdeefa; overflow: hidden; }
@@ -223,7 +223,21 @@ dialog .key { background: #ff6b57; color: #fff; }
 /* シーソー：手元の重りをつまんで、上へ運んで、はなす */
 .sw.play .screen { max-height: min(58dvh, 100dvh - 400px); }
 #tray { display: block; width: 100%; height: clamp(110px, 20dvh, 170px); touch-action: none; border-radius: 20px; }
+#hand { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 #tray.on { background: #ffffff59; cursor: grab; }
 .panel .tip { min-height: 3.2em; font-size: 14px; white-space: pre-line; }
 .sw.play { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 @media (max-height: 700px) { #tray { height: 84px; } .sw.play .panel { gap: 4px; padding-block: 2px; } .panel .tip { min-height: 2.8em; font-size: 13px; line-height: 1.4; } .sw.play .screen { max-height: 40dvh; } }
+
+/* シーソー：下半分は実験机。文字は明るくし、白い部品の中だけ濃い色にする */
+.sw .cab { background: #33434a; color: #f2f7f5; }
+.sw .screen { background: #b4c8c4; }
+.sw #msg, .sw .panel .key:not(.main, .sub, :disabled), .sw .gain, .sw #who li.now { color: var(--ink); }
+.sw #who li { border-radius: 8px; background: #4b5e66; } .sw #who li.now { background: #fff; }
+.sw .key { border-radius: 10px; box-shadow: 0 4px 0 #1c282d; } .sw .key.main:not(:disabled), .sw dialog .key { background: #d8432f; color: #fff; box-shadow: 0 4px 0 #8c2618; } .sw .key:disabled { background: #8a9ba2; color: #1c282d; box-shadow: none; } .sw .key.sub { box-shadow: none; }
+.sw #tray { border-radius: 12px; border: 3px solid #1f2c32; background: #46585f; } .sw #tray.on { border-color: #eef4f5; background: linear-gradient(160deg, #cfdadd, #a9b9bf); }
+.sw :focus-visible { outline-color: #ffc928; }
+
+/* 自分のアイコン */
+#myicon { width: 76px; height: 76px; padding: 0; border: 0; background: none; } #myicon canvas { display: block; width: 100%; height: 100%; }
+#home { gap: 6dvh !important; }

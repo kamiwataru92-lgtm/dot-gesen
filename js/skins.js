@@ -35,7 +35,7 @@
       () => { el('#dfeaf5', 0, -6.5, 12.5, 7); el('#fff', -1, -7.2, 11.5, 6.6); el('#dfeaf5', 0, -16.5, 8.2, 7); el('#fff', -.7, -17, 7.6, 6.5); eyes(-17.6, 3, 1.2); poly('#f28a2e', [-.8, -16], [-.8, -14], [5.4, -14.4]); rr('#e8375f', -8, -12.4, 16, 3, 1.5); rr('#c92a4f', 3.4, -11.5, 3.4, 7, 1.4); poly('#2f6fb8', [-6.5, -21], [6.5, -21], [3.4, -27.5]); el('#fff', 3.6, -27.4, 1.8); rr('#fff', -7.4, -22.4, 14.8, 2.8, 1.4); el(INK, 0, -7.4, 1); el(INK, 0, -4, 1); },
       () => { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; line('#ffb400', 1.6, [Math.cos(a) * 9.4, -17.5 + Math.sin(a) * 9.4], [Math.cos(a) * 11.6, -17.5 + Math.sin(a) * 11.6]); } el('#ffb400', 0, -17.5, 9.4); el('#fff1a8', 0, -17.5, 7.9); buddha('#ffcf3a', '#e59a00', '#d98c00', '#ff4f6d')(); star(12, -8, 3.2); star(-12.5, -12, 2.6); }]
   ];
-  const draw = (ctx, k, n) => { g = ctx; (SKINS[k][n] || SKINS[k][0])(); };
+  const draw = (ctx, k, n) => { if (k === 5) return Icons.draw(ctx, n, -13, -26.5, 26); g = ctx; (SKINS[k][n] || SKINS[k][0])(); };
   // 長方形の重り。原点は真ん中。n が 0 なら無地、team は持ち主の色
   const FACE = [['#ffe08a', '#e3b440'], ['#a8dcf5', '#64aed6'], ['#b7e3a1', '#79b862'], ['#ffb59a', '#e27d5c'], ['#c9b6f0', '#9378cf']];
   function block(k, n, team) {
@@ -46,7 +46,7 @@
   }
   // 1つだけの絵。shadow: 未入手の影絵
   function icon(cv, k, n, shadow) {
-    cv.width = 108; cv.height = 102; const c = cv.getContext('2d'); if (n) { c.setTransform(3, 0, 0, 3, 54, 92); draw(c, k, n); } else { g = c; c.setTransform(1.4, 0, 0, 1.4, 54, 58); block(k, 0); }
+    cv.width = 108; cv.height = 102; const c = cv.getContext('2d'); if (n || k === 5) { c.setTransform(3, 0, 0, 3, 54, 92); draw(c, k, n); } else { g = c; c.setTransform(1.4, 0, 0, 1.4, 54, 58); block(k, 0); }
     if (shadow) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#c3cbd6'; c.fillRect(0, 0, 108, 102); }
   }
   window.Skins = { use: c => { g = c; }, draw, block, icon, rr, el, poly, line };

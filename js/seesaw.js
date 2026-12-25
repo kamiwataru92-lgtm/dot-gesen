@@ -1,21 +1,36 @@
-// シーソーの描画（なめらかなイラスト）
+// シーソーの描画（実験室のイラスト）
 (function () {
   const C = Core, S = 400, MID = 200, PIV = 292, FLOOR = 366;
   const INK = '#24405a', TEAM = ['#ff7a96', '#4aa8f0', '#ffc928', '#5cc46a'], { rr, el, poly, line, block } = Skins; let g;
+  // 実験室：タイルの壁、黒板、薬品の棚、つり下げ電灯、実験机
   function scene(t) {
-    g.fillStyle = '#cdeefa'; g.fillRect(-300, -20, S + 600, S + 40); el('#fff3c4', 330, 88, 30); el('#ffe07a', 330, 88, 23);
-    const cloud = (x, y, z) => { x = x % 520 - 60; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x, y, 70 * z, 18 * z, 9 * z); g.fill(); el('#fff', x + 25 * z, y, 15 * z); el('#fff', x + 45 * z, y + 2, 11 * z); };
-    cloud(60 + t * 5, 128, 1); cloud(300 + t * 3.4, 170, .7); cloud(470 + t * 4, 98, .8);
-    el('#c1e6c6', -90, 392, 150, 70); el('#b5e0c0', 500, 392, 150, 70); el('#b5e0c0', 70, 380, 150, 90); el('#a5d8ae', 320, 390, 170, 84); el('#c1e6c6', 210, 384, 120, 50);
-    for (const [x, z] of [[28, 1], [62, .7], [352, .9], [382, 1.15]]) { rr('#a4734d', x - 2.5 * z, FLOOR - 16 * z, 5 * z, 18 * z, 1); el('#5fb567', x, FLOOR - 28 * z, 14 * z, 17 * z); el('#79c77c', x - 3 * z, FLOOR - 33 * z, 8 * z, 9 * z); }
-    g.fillStyle = '#7cc576'; g.fillRect(-300, FLOOR, S + 600, 70); g.fillStyle = '#93d38a'; g.fillRect(-300, FLOOR, S + 600, 5);
+    const box = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }; box('#b4c8c4', -300, -20, S + 600, S + 40);
+    box('#a3bab6', -300, 246, S + 600, 130); for (let x = -300; x < S + 300; x += 34) box('#b9ccc8', x, 246, 2, 120); for (let y = 246; y < FLOOR; y += 24) box('#b9ccc8', -300, y, S + 600, 2); box('#7f9995', -300, 240, S + 600, 7);
+    // 黒板
+    rr('#9a7349', 74, 92, 252, 146, 4); rr('#2f5148', 81, 99, 238, 132, 2); rr('#7d5a37', 92, 232, 216, 7, 2); rr('#f4f1e6', 112, 229, 18, 4, 2); rr('#ff9d8a', 136, 229, 12, 4, 2);
+    g.save(); g.globalAlpha = .5; const ch = '#dfeee6'; line(ch, 1.6, [98, 186], [182, 166]); line(ch, 1.6, [140, 177], [132, 196], [149, 196], [140, 177]); rr(ch, 100, 171, 13, 12, 1); rr(ch, 166, 158, 9, 9, 1); line(ch, 1.4, [106, 192], [106, 208], [102, 203]); line(ch, 1.4, [106, 208], [110, 203]);
+    g.fillStyle = ch; g.textAlign = 'left'; g.font = 'italic 700 17px Georgia,serif'; g.fillText('m₁·x₁ = m₂·x₂', 192, 128); g.font = 'italic 700 14px Georgia,serif'; g.fillText('F = μN', 236, 152); g.fillText('θ < 17°', 98, 128);
+    line(ch, 1.4, [226, 214], [226, 170]); line(ch, 1.4, [222, 210], [300, 210]); line(ch, 1.6, [228, 206], [246, 202], [262, 190], [276, 176], [290, 172]); g.restore();
+    // 時計
+    el('#5d7470', 40, 122, 22); el('#fbfdfb', 40, 122, 18.5); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; el(INK, 40 + Math.cos(a) * 14.5, 122 + Math.sin(a) * 14.5, i % 3 ? .8 : 1.6); } line(INK, 2.4, [40, 122], [48, 115]); line(INK, 1.8, [40, 122], [36, 109]); const sec = Math.floor(t) * Math.PI / 30; line('#e8503f', 1, [40, 122], [40 + Math.sin(sec) * 14, 122 - Math.cos(sec) * 14]);
+    // 棚と薬品
+    const jar = (x, y, c, z = 1) => { rr('#eaf5f4', x - 7 * z, y - 22 * z, 14 * z, 22 * z, 3); rr(c, x - 5.5 * z, y - 14 * z, 11 * z, 12.5 * z, 2); rr('#5d7470', x - 5 * z, y - 26 * z, 10 * z, 5 * z, 1.5); rr('#fff', x - 4 * z, y - 11 * z, 8 * z, 6 * z, 1); };
+    for (const [x, y, a, b, c] of [[336, 138, '#ff8fa8', '#6cc3f2', '#ffd23f'], [336, 196, '#8fd07a', '#b99cf0', '#ff9d5c'], [-84, 176, '#6cc3f2', '#ffd23f', '#8fd07a'], [426, 164, '#b99cf0', '#ff8fa8', '#6cc3f2']]) { jar(x + 12, y, a); jar(x + 32, y, b, .8); jar(x + 51, y, c, 1.05); rr('#8a6a47', x - 2, y, 68, 6, 2); }
+    // つり下げ電灯
+    const beam = g.createLinearGradient(0, 40, 0, FLOOR); beam.addColorStop(0, '#fff6c98c'); beam.addColorStop(1, '#fff6c900'); poly(beam, [176, 40], [224, 40], [352, FLOOR], [48, FLOOR]); rr(INK, 198.7, -20, 2.6, 36, 0); poly('#3f5a63', [190, 14], [210, 14], [232, 40], [168, 40]); el('#fff3b8', 200, 40, 25, 5);
+    // 実験机と器具
+    box('#33434a', -300, FLOOR, S + 600, 70); box('#5b6e76', -300, FLOOR, S + 600, 5);
+    const flask = (x, z, c, k) => { const y = FLOOR; poly('#eaf5f4', [x - 4 * z, y - 36 * z], [x + 4 * z, y - 36 * z], [x + 4 * z, y - 22 * z], [x + 15 * z, y], [x - 15 * z, y], [x - 4 * z, y - 22 * z]); poly(c, [x - 7.5 * z, y - 14 * z], [x + 7.5 * z, y - 14 * z], [x + 13 * z, y - 2], [x - 13 * z, y - 2]); rr('#fff', x - 5.5 * z, y - 39 * z, 11 * z, 4 * z, 2); for (let i = 0; i < 3; i++) { const q = (t * .45 + i / 3 + k) % 1; g.globalAlpha = 1 - q * .7; el('#ffffffc0', x + Math.sin(i * 2.4 + k * 5) * 5 * z, y - 3 - q * 11 * z, 1.5 * z); } g.globalAlpha = 1; };
+    flask(28, 1, '#6cc3f2', .1); flask(60, .72, '#ff8fa8', .5); flask(340, .8, '#8fd07a', .3);
+    // 顕微鏡
+    rr('#3f5a63', 358, FLOOR - 5, 34, 6, 2); line('#3f5a63', 5, [384, FLOOR - 5], [388, FLOOR - 22], [378, FLOOR - 34]); rr('#5d7780', 362, FLOOR - 16, 22, 3.5, 1); line('#e7eef0', 8, [371, FLOOR - 22], [379, FLOOR - 42]); line('#3f5a63', 5, [380, FLOOR - 44], [382, FLOOR - 49]);
   }
-  // v: { w: 物理の世界, aim: { x, y, a, k, by, gx, gy, al } つまんでいる重り（gx・gy はつまんだ所）, look: 自分の番か, zoom, skins, bare, cover, shake }
+  // v: { w: 物理の世界, aim: { x, y, a, k, by, gx, gy, hand } つまんでいる重り（gx・gy はつまんだ所、hand: 本体は carry で描く）, look: 自分の番か, zoom, skins, bare, cover, shake }
   function draw(cv, v) {
     const r = Math.min(3, devicePixelRatio || 1), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (!w) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     g = cv.getContext('2d'); Skins.use(g); const z = v.cover ? w / S : h / S, q = v.shake ? 6 : 0, k = v.zoom || 1, W = v.w, X = x => MID + x * k, Y = y => FLOOR + (y - C.FLOOR) * k, eq = v.skins || [];
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#cdeefa'; g.fillRect(0, 0, w, h);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#b4c8c4'; g.fillRect(0, 0, w, h);
     g.setTransform(z, 0, 0, z, (w - S * z) / 2 + (Math.random() - .5) * q * z, (v.cover ? h - 392 * z : 0) + (Math.random() - .5) * q * z);
     scene(v.time);
     // 高く積むと、全体が入るように引いて見る
@@ -24,19 +39,32 @@
     if (v.aim && v.look) {
       const { x, y, a, k: q } = v.aim, K = C.KINDS[q], e = Math.abs(Math.cos(a)) * K.bw / 2 + Math.abs(Math.sin(a)) * K.bh / 2; rr('#ffffff70', x - e, y, e * 2, Math.max(0, C.FLOOR - y), 4);
     }
-    poly('#d94f3d', [-9, 2], [9, 2], [36, 77], [-36, 77]); poly('#ff6b57', [-9, 2], [2, 2], [12, 77], [-36, 77]); rr('#b8402f', -44, 74, 88, 8, 4);
-    g.save(); g.rotate(plank.a); rr('#c98a3e', -C.HALF, -5, C.HALF * 2, 11, 3); rr('#f0b559', -C.HALF, -5, C.HALF * 2, 6, 3); for (let i = -4; i <= 4; i++) if (i) rr('#d99a45', i * 36 - 1, -4, 2, 9, 1); g.restore();
-    el(INK, 0, 0, 13); el('#8fa6b5', 0, 0, 10.5); el('#dfe8ea', 0, 0, 7); g.save(); g.rotate(plank.a); rr(INK, -5.5, -1.3, 11, 2.6, 1); g.restore();      // 固い関節
+    // 鉄の台と、目盛りのついた板
+    poly('#5f747d', [-10, 2], [10, 2], [34, 74], [-34, 74]); poly('#839aa3', [-10, 2], [1, 2], [8, 74], [-34, 74]); rr('#24343b', -46, 68, 92, 7, 2); rr('#ffc928', -26, 56, 52, 8, 1); for (let i = 0; i < 5; i++) poly(INK, [-24 + i * 11, 56], [-19 + i * 11, 56], [-24 + i * 11, 64], [-29 + i * 11 + (i ? 0 : 3), 64]);
+    g.save(); g.rotate(plank.a); rr('#7f949d', -C.HALF, -5, C.HALF * 2, 11, 2); rr('#e6edef', -C.HALF, -5, C.HALF * 2, 7, 2); for (let i = -16; i <= 16; i++) rr(i % 4 ? '#7f949d' : INK, i * 10 - .6, -4, 1.2, i % 4 ? 3 : 5.5, 0); g.restore();
+    el(INK, 0, 0, 13); el('#c58f2c', 0, 0, 10.5); el('#f0c35c', 0, 0, 7.5); g.save(); g.rotate(plank.a); rr(INK, -5.5, -1.3, 11, 2.6, 1); g.restore();      // 固い関節
     W.b.slice(2).forEach(b => put(b));
     if (v.aim) {
-      const m = v.aim, c = Math.cos(m.a), s = Math.sin(m.a), px = m.x + m.gx * c - m.gy * s, py = m.y + m.gx * s + m.gy * c; g.globalAlpha = m.al || 1;
-      put(m, m.al); line(INK, 5, [px - 5, py + 2], [px - 9, py - 12], [px, py - 22], [px + 9, py - 12], [px + 5, py + 2]); line('#ff6b57', 2.4, [px - 5, py + 2], [px - 9, py - 12], [px, py - 22], [px + 9, py - 12], [px + 5, py + 2]); g.globalAlpha = 1;
+      const m = v.aim, c = Math.cos(m.a), s = Math.sin(m.a), px = m.x + m.gx * c - m.gy * s, py = m.y + m.gx * s + m.gy * c;
+      if (!m.hand) { finger(px, py, .7, 1); put(m); finger(px, py, .7, 0); }
     }
     g.restore();
     // 傾きのメーター（両はしまで行くと崩れる）
     if (v.cover || v.bare) return;
-    const mw = 240, x0 = MID - mw / 2, px = MID + Math.max(-1.03, Math.min(1.03, C.lean(W))) * mw / 2; rr('#fff', x0 - 4, 381, mw + 8, 14, 7); rr('#ff6b57', x0, 385, mw, 6, 3); rr('#ffc928', x0 + 28, 385, mw - 56, 6, 0); rr('#cfeee0', x0 + 72, 385, mw - 144, 6, 0); rr(INK, px - 4, 377, 8, 20, 4);
+    const mw = 240, x0 = MID - mw / 2, px = MID + Math.max(-1.03, Math.min(1.03, C.lean(W))) * mw / 2; rr('#fff', x0 - 4, 381, mw + 8, 14, 7); rr('#ff6b57', x0, 385, mw, 6, 3); rr('#ffc928', x0 + 28, 385, mw - 56, 6, 0); rr('#cfeee0', x0 + 72, 385, mw - 144, 6, 0); rr(INK, px - 6, 374, 12, 25, 5); rr('#ffc928', px - 3.5, 376.5, 7, 20, 3);
   }
+  // つまんでいる指。back: 重りの後ろ側の指
+  function finger(x, y, z, back) { const d = back ? 1 : -1, p = [[x + d * 17 * z, y - 25 * z], [x + d * 11 * z, y - 11 * z], [x + d * 2.5 * z, y + (back ? -1 : 2) * z]]; line(INK, 13 * z, ...p); line(back ? '#e9eef2' : '#fff', 9.5 * z, ...p); }
+  // 画面全体に重ねて描く、手に持った重り。X・Y は画面での中心、z は大きさ。m がなければ消す
+  function carry(cv, m) {
+    if (!m) { if (cv.width > 1) cv.width = cv.height = 1; return; }
+    const r = Math.min(3, devicePixelRatio || 1), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    g = cv.getContext('2d'); Skins.use(g); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(r, 0, 0, r, 0, 0);
+    const fz = Math.min(1.1, .45 + m.z * .25); if (m.fx != null) finger(m.fx, m.fy, fz, 1);
+    g.save(); g.translate(m.X, m.Y); g.rotate(m.a); g.scale(m.z, m.z); block(m.k, m.n, TEAM[m.by]); g.restore(); if (m.fx != null) finger(m.fx, m.fy, fz, 0);
+  }
+  // 軸からの位置を、画面の位置にする
+  function spot(cv, x, y, zoom) { const r = cv.getBoundingClientRect(), u = r.height / S; return { x: r.left + r.width / 2 + x * u * zoom, y: r.top + ((y - C.FLOOR) * zoom + FLOOR) * u, z: u * zoom }; }
   // 画面の位置を、軸からの位置にする
   function pick(cv, px, py, zoom) { const r = cv.getBoundingClientRect(), u = r.height / S; return { x: (px - r.left - r.width / 2) / u / zoom, y: ((py - r.top) / u - FLOOR) / zoom + C.FLOOR }; }
   // 手元の重り。指でつまみやすい大きさで見せる
@@ -49,5 +77,5 @@
   }
   // 全体が入る大きさ
   const fit = w => Math.min(1, (FLOOR - 62) / (C.FLOOR - C.dropY(w)));
-  window.Seesaw = { draw, pick, tray, big, fit, TEAM };
+  window.Seesaw = { draw, pick, spot, carry, tray, big, fit, TEAM };
 })();

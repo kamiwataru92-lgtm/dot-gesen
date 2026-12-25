@@ -7,7 +7,7 @@
   // ほかのタブで増減したら合わせる
   const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = G.fix(JSON.parse(o)); } catch { /* 今の値のまま */ } };
   const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = S.coin.toLocaleString('ja-JP'); });
-  const BASE = Core.KINDS.map(() => '無地'), RC = { R: '#4aa8f0', SR: '#ffb400', SSR: '#ff5f9e' };
+  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#4aa8f0', SR: '#ffb400', SSR: '#ff5f9e' };
   const hue = (t, i = 0) => `hsl(${(t * 90 + i * 40) % 360} 95% 62%)`;
 
   function top() {
@@ -25,13 +25,13 @@
   }
   function book() {
     load(); $('gTop').hidden = true; $('gBook').hidden = false; scrollTo(0, 0); $('gotN').textContent = Object.keys(S.own).length + ' / ' + G.PRIZES.length;
-    $('shelf').replaceChildren(...BASE.map((name, k) => {
+    $('shelf').replaceChildren(...[5, 0, 1, 2, 3, 4].map(k => {
       const w = mk('section'), d = mk('div');
-      [{ k, n: 0, name }, ...G.PRIZES.filter(p => p.k === k)].forEach(p => {
+      [{ k, n: 0, name: BASE[k] }, ...G.PRIZES.filter(p => p.k === k)].forEach(p => {
         const has = p.n === 0 || !!S.own[p.id], b = card(p, { has, tap: true }); b.disabled = !has; if (S.eq[k] === p.n) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
-        b.onclick = () => { load(); S.eq[k] = p.n; save(); SFX(660, .07, 990); const y = scrollY; book(); scrollTo(0, y); }; d.append(b);
+        b.onclick = () => { load(); S.eq[k] = p.n; save(); if (k === 5) Icons.apply(p.n); SFX(660, .07, 990); const y = scrollY; book(); scrollTo(0, y); }; d.append(b);
       });
-      w.append(mk('h3', '', '重さ' + (k + 1) + 'の重り'), d); return w;
+      w.append(mk('h3', '', k === 5 ? 'アイコン' : '重さ' + (k + 1) + 'の重り'), d); return w;
     }));
   }
   $('toBook').onclick = book; $('bookBack').onclick = open;
@@ -107,8 +107,9 @@
     if (r !== 'R') for (let i = 0; i < (r === 'SSR' ? 40 : 16); i++) { const a = i * 2.4, d = u * (.2 + Math.min(1, e * 1.3) * (.2 + i % 5 * .09)), y = cy + Math.sin(a) * d + e * e * 26; g.save(); g.translate(cx + Math.cos(a) * d, y); g.rotate(e * 5 + i); g.fillStyle = r === 'SSR' ? hue(t, i) : '#ffd23f'; g.fillRect(-5, -3, 10, 6); g.restore(); }
     thing(g, o.p.k, o.p.n, cx, cy + 12.5 * z + Math.sin(t * 2.4) * 3, z); if (e < .3) { g.globalAlpha = 1 - e / .3; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
   }
+  Icons.apply(S.eq[5]);
   window.GachaUI = {
-    open, coins, eq: () => S.eq.slice(),
+    open, book: () => { open(); book(); }, coins, eq: () => S.eq.slice(0, 5),
     reward: (game, lost, drops) => { load(); const c = G.reward(S, game, lost, drops); save(); coins(); return c; },
     frame: t => { if (run) stage(t); else if (!$('gTop').hidden) banner(t); }
   };
