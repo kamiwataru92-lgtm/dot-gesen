@@ -15,15 +15,17 @@
   const RB = ['#ff4f6d', '#ff4f6d', '#ff9a3d', '#ff9a3d', '#ffe14a', '#5ce07a', '#5ce07a', '#2ee6ff', '#6a8cff', '#c77bff'];
   // [絵, 背景, ふち, 色, 影の色, きらきら]
   const g = (c, sh, bg = '#0b0820', rim = c) => [G, bg, rim, { X: c }, sh];
+  const HIDE = [Q, '#14104a', '#ff3d9a', { X: '#ffe14a' }, '#a3105a', '#fff'];      // 写真のアイコン。写真を開けるまでの絵
   const ICONS = [
     [G, '#0b0820', '#2ee6ff', { X: '#ffffff' }, '#ff3d9a'], g('#ff6b7d', '#7d1230'), g('#6fe08a', '#17603a'), g('#ffe14a', '#8a5a00'),
     [HEART, '#ffd9e6', '#ff8fb4', { X: '#ff4f79', W: '#fff', S: '#c92a55' }], [COIN, '#23457a', '#4aa8f0', { X: '#ffd23f', W: '#fff6c9', O: '#d98c00', S: '#b87400' }], [DICE, '#1f8f7d', '#6fe0cc', { W: '#fff', K: '#24304a', R: '#ff4f5e', S: '#b9c6cc' }],
     [PAD, '#5a3fc0', '#a58bff', { W: '#f4f1ff', K: '#2a2050', R: '#ff4f79', Y: '#ffc928', B: '#4aa8f0', G: '#5cc46a', S: '#b7abdf' }], [CHICK, '#8fdcf5', '#fff', { Y: '#ffd84a', K: '#24304a', O: '#f28a2e', P: '#ff9d8a', S: '#e8b020' }], [CAT, '#ff9fbc', '#fff', { W: '#fff', K: '#3a3048', P: '#ff8ba6', O: '#f0a04c', S: '#d9cfe0' }],
     [G, '#a3101f', '#ffd23f', { X: '#ffd23f' }, '#5c0610', '#fff6c9'], [G, '#0b0820', '#fff', { X: (x, y) => RB[y] }, '#3a2f6b', '#fff'], [CROWN, '#4a1d8a', '#ffd23f', { Y: '#ffd23f', W: '#fff6c9', R: '#ff4f6d', B: '#2ee6ff', S: '#d98c00' }, null, '#fff'],
-    [Q, '#14104a', '#ff3d9a', { X: '#ffe14a' }, '#a3105a', '#fff'],      // 写真のアイコン。写真を開けるまでの絵
+    HIDE,
     [DRAGON, '#3a0610', '#ff5a3c', { Y: '#ffd23f', G: '#2a2438', L: '#5b4f78', R: '#ff3b2e', K: '#fff', W: '#fff' }, null, '#ff9a3d'], [DIA, '#0c2b52', '#8ff4ff', { X: '#5fdcff', W: '#e8fdff', S: '#2c93d6', K: '#bff6ff' }, null, '#fff'],
-    [COSMO, '#05030f', '#fff', { X: (x, y) => ['#ff6bd6', '#e05cf0', '#b45cff', '#8a5cff', '#6a6cff', '#4a8cff', '#2eb4ff', '#2ed6ff', '#2ee6e0', '#3df0b8', '#5cf59a', '#8cff8a'][y], W: '#fff', R: '#ffe14a', K: '#12083a' }, null, '#ffe14a']
-  ], PHOTO = 13;
+    [COSMO, '#05030f', '#fff', { X: (x, y) => ['#ff6bd6', '#e05cf0', '#b45cff', '#8a5cff', '#6a6cff', '#4a8cff', '#2eb4ff', '#2ed6ff', '#2ee6e0', '#3df0b8', '#5cf59a', '#8cff8a'][y], W: '#fff', R: '#ffe14a', K: '#12083a' }, null, '#ffe14a'],
+    HIDE, HIDE
+  ], PHOTOS = [13, 17, 18];
   // 16×16の色の並び
   function pixels(n) {
     const [art, bg, rim, pal, shadow, star] = ICONS[n] || ICONS[0], p = Array(256).fill(bg), h = art.length, w = art[0].length, ox = (16 - w) >> 1, oy = (16 - h) >> 1;
@@ -33,24 +35,24 @@
     if (star) for (const [x, y] of [[2, 2], [13, 3], [2, 13]]) p[y * 16 + x] = star;
     return p;
   }
-  const made = {}; let photo = false;
+  const made = {}, photo = {};
   function tile(n) {
     if (made[n]) return made[n]; const c = document.createElement('canvas'); c.width = c.height = 16; const q = c.getContext('2d');
     pixels(n).forEach((v, i) => { q.fillStyle = v; q.fillRect(i % 16, i >> 4, 1, 1); }); return made[n] = c;
   }
   // 左上が x, y で、1辺が size
-  function draw(ctx, n, x, y, size) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, size, size, size * .19); ctx.clip(); ctx.imageSmoothingEnabled = n === PHOTO && photo; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tile(n), x, y, size, size); ctx.restore(); }
+  function draw(ctx, n, x, y, size) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, size, size, size * .19); ctx.clip(); ctx.imageSmoothingEnabled = !!photo[n]; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tile(n), x, y, size, size); ctx.restore(); }
   // えらんだアイコンを、タブとホーム画面用に設定する（ホーム画面には、追加したときの絵が使われる）
   function apply(n) {
     for (const i of ['ico', 'touch']) document.getElementById(i).setAttribute('href', 'icons/' + n + '.png');
     const c = document.getElementById('myicon').firstElementChild; c.width = c.height = 160; draw(c.getContext('2d'), n, 0, 0, 160);
   }
   // 写真は暗号化して置いてある。合言葉で入った人の画面でだけ開ける
-  async function open() {
-    const b = await Gate.unseal('icons/secret.bin?v=16'); if (!b) return; const u = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })), i = new Image(); i.src = u; await i.decode();
-    const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(i, 0, 0, 192, 192); URL.revokeObjectURL(u); made[PHOTO] = c; photo = true; dispatchEvent(new Event('dg-photo'));
+  async function open(n) {
+    const b = await Gate.unseal('icons/secret-' + n + '.bin?v=16'); if (!b) return; const u = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })), i = new Image(); i.src = u; await i.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(i, 0, 0, 192, 192); URL.revokeObjectURL(u); made[n] = c; photo[n] = true; dispatchEvent(new Event('dg-photo'));
   }
-  if (root.Gate) open().catch(e => console.warn(e));
-  root.Icons = { COUNT: ICONS.length, pixels, draw, apply, isPhoto: n => n === PHOTO && photo };
+  if (root.Gate) PHOTOS.forEach(n => open(n).catch(e => console.warn(e)));
+  root.Icons = { COUNT: ICONS.length, pixels, draw, apply, isPhoto: n => !!photo[n] };
   if (typeof module !== 'undefined') module.exports = root.Icons;
 })(typeof window !== 'undefined' ? window : globalThis);

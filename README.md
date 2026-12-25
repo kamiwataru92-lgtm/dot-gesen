@@ -41,7 +41,7 @@
 
 - コインはオンライン対戦だけでもらえる（勝ち30枚、負けと引き分け10枚。6手以上進んでからの決着が対象）
 - 重りの絵柄とアイコンはガチャで手に入る（アイコンは `js/icons.js` を直し、`node tools/icons.js` で `icons/` を作り直す）
-- ガチャは1回100枚。R 78.35%・SR 17%・SSR 3%・UR 1%（写真のキャラ）・EPIC 0.5%・LEGENDARY 0.1%・MYTHIC 0.05%（種類が増えても、レア度ごとの合計は同じ）、10回でSR以上1つ確定、50回以内にSSR以上確定
+- ガチャは1回100枚。確率は1種ごとに、SR 2%・SSR 1%・UR 0.5%（写真のキャラ）・EPIC 0.5%・LEGENDARY 0.1%・MYTHIC 0.05%、残りをRで等分（`js/gacha.js` の EACH）、10回でSR以上1つ確定、50回以内にSSR以上確定
 - 景品は重りの見た目だけで、強さは変わらない
 - 今は端末ごとに保存（`localStorage`）
 
@@ -74,7 +74,7 @@
 | `js/net.js` | オンライン通信（Supabase Realtime の中継のみ。DBは使わない） |
 | `js/p2p.js` | 端末同士を直接つなぐ通信（WebRTC。どうぶつスパイで使う） |
 | `js/gate.js` | 入口の鍵。招待リンクか合言葉がない人には、ゲームを読み込まない（合言葉はリポジトリに書かない。作り直しは `tools/gate.js`） |
-| `icons/secret.bin` | 写真のアイコン。合言葉で暗号化してある（作り直しは `tools/photo.js`。合言葉を変えたら必要） |
+| `icons/secret-*.bin` | 写真のアイコン。合言葉で暗号化してある（作り直しは `tools/photo.js`。合言葉を変えたら必要） |
 | `js/wallet.js` | コイン・景品・着せかえをアカウントに保存する |
 | `js/friends.js` | フレンドの登録・一覧・今いる部屋（Firebase） |
 | `firestore.rules` | Firebase のデータを読み書きできる人の決まり（Kalender と共用） |

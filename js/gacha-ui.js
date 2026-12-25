@@ -38,8 +38,8 @@
   }
   $('toBook').onclick = book; $('bookBack').onclick = open;
   $('toRate').onclick = () => $('rate').showModal();
-  Object.entries(G.RATE).forEach(([r, x]) => { const n = G.PRIZES.filter(p => p.r === r).length, p = mk('p'); p.append(mk('b', '', `${r}（${n}種）`), mk('span', '', `${x}%　1種 ${+(x / n).toFixed(2)}%`)); $('rateT').append(p); });
-  $('rateT').append(mk('small', '', `10回引くと、SR以上が必ず1つ出ます。SSR以上が出ないまま${G.CEIL}回目になると、必ずSSR以上が出ます。種類が増えても、レア度ごとの合計は変わりません。かぶったときは、${Object.entries(G.BACK).map(([r, c]) => r + ' ' + c + '枚').join('・')}のコインが戻ります。`));
+  Object.entries(G.RATE).forEach(([r, x]) => { const n = G.PRIZES.filter(p => p.r === r).length, p = mk('p'); p.append(mk('b', '', `${r}（${n}種）`), mk('span', '', `1種 ${+(x / n).toFixed(2)}%　計 ${+x.toFixed(2)}%`)); $('rateT').append(p); });
+  $('rateT').append(mk('small', '', `10回引くと、SR以上が必ず1つ出ます。SSR以上が出ないまま${G.CEIL}回目になると、必ずSSR以上が出ます。確率は1種ごとに決まっていて、種類が増えた分はRから引きます。かぶったときは、${Object.entries(G.BACK).map(([r, c]) => r + ' ' + c + '枚').join('・')}のコインが戻ります。`));
 
   // ---- 引く ----
   let run = null;       // { list, i, t0, phase: drop | shake | show }

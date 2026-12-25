@@ -8,12 +8,14 @@
     ['R', 3, 1, 'あかいれいぞうこ'], ['R', 3, 2, 'ももいろれいぞうこ'], ['SR', 3, 3, 'じはんき'], ['SSR', 3, 4, 'ロケット'],
     ['R', 4, 1, 'いしのだいぶつ'], ['R', 4, 2, 'さくらだいぶつ'], ['SR', 4, 3, 'ゆきだるま'], ['SSR', 4, 4, 'きんのだいぶつ'],
     ['R', 5, 1, 'あかいG'], ['R', 5, 2, 'みどりのG'], ['R', 5, 3, 'きいろいG'], ['R', 5, 4, 'ハート'], ['R', 5, 5, 'コイン'], ['R', 5, 6, 'サイコロ'],
-    ['SR', 5, 7, 'コントローラー'], ['SR', 5, 8, 'ひよこ'], ['SR', 5, 9, 'ねこ'], ['SSR', 5, 10, 'きんのG'], ['SSR', 5, 11, 'にじいろのG'], ['SSR', 5, 12, 'おうかん'], ['UR', 5, 13, '夜間の男'],
+    ['SR', 5, 7, 'コントローラー'], ['SR', 5, 8, 'ひよこ'], ['SR', 5, 9, 'ねこ'], ['SSR', 5, 10, 'きんのG'], ['SSR', 5, 11, 'にじいろのG'], ['SSR', 5, 12, 'おうかん'], ['UR', 5, 13, '夜間の男'], ['UR', 5, 17, 'ライバル会社の社長'], ['UR', 5, 18, 'ロケットマン'],
     ['EPIC', 5, 14, 'こくりゅう'], ['LEGENDARY', 5, 15, 'げんそうダイヤ'], ['MYTHIC', 5, 16, 'うちゅうのぬし']
   ];
   const PRIZES = L.map(([r, k, n, name]) => ({ id: k + '-' + n, r, k, n, name }));
-  // 珍しい順。種類が増えても、レア度ごとの合計は変わらない
-  const RATE = { MYTHIC: .05, LEGENDARY: .1, EPIC: .5, UR: 1, SSR: 3, SR: 17, R: 78.35 }, BACK = { R: 10, SR: 30, SSR: 100, UR: 300, EPIC: 500, LEGENDARY: 2000, MYTHIC: 5000 }, TOP = Object.keys(RATE).slice(0, 5);      // TOP: SSR以上
+  // 1種ごとの確率（%、珍しい順）。レア度の合計は 種類の数×これ で、残りを R で等分する
+  const EACH = { MYTHIC: .05, LEGENDARY: .1, EPIC: .5, UR: .5, SSR: 1, SR: 2 }, RATE = {};
+  Object.keys(EACH).forEach(r => { RATE[r] = +(EACH[r] * PRIZES.filter(p => p.r === r).length).toFixed(4); }); RATE.R = +(100 - Object.values(RATE).reduce((a, b) => a + b)).toFixed(4);
+  const BACK = { R: 10, SR: 30, SSR: 100, UR: 300, EPIC: 500, LEGENDARY: 2000, MYTHIC: 5000 }, TOP = Object.keys(RATE).slice(0, 5);      // TOP: SSR以上
   const COST = 100, CEIL = 50, GIFT = 1000, WIN = 30, LOSE = 10, MIN = 6;
   const fresh = () => ({ v: 1, coin: 0, own: {}, eq: [0, 0, 0, 0, 0, 0], miss: 0, gift: false, last: null });
   const int = (x, d = 0) => Number.isFinite(x) && x >= 0 ? Math.floor(x) : d;
@@ -51,6 +53,6 @@
     if (s.last === game) return null; s.last = game;
     const c = drops < MIN ? 0 : lost ? LOSE : WIN; s.coin += c; return c;
   }
-  root.Gacha = { PRIZES, RATE, BACK, TOP, COST, CEIL, GIFT, WIN, LOSE, MIN, fresh, fix, merge, pull, reward };
+  root.Gacha = { PRIZES, EACH, RATE, BACK, TOP, COST, CEIL, GIFT, WIN, LOSE, MIN, fresh, fix, merge, pull, reward };
   if (typeof module !== 'undefined') module.exports = root.Gacha;
 })(typeof window !== 'undefined' ? window : globalThis);
