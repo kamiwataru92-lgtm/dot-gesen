@@ -22,7 +22,7 @@ assert.equal(G.fix({ coin: -5, eq: ['x', 4], own: { '1-4': 1, zz: 3 } }).coin, 0
 }
 assert.deepEqual(G.fix({ own: { '5-99': 2, zz: 1 }, eq: [0, 0, 0, 0, 0, 99] }), { ...G.fresh(), own: { '5-99': 2 } });      // 古い画面でも、新しい景品は消えない
 // アイコン：景品の数と絵の数が合い、画像ファイルもある
-const I = require('../js/icons.js'); assert.deepEqual(G.PRIZES.filter(p => p.k === 5).map(p => p.n).sort((a, b) => a - b), Array.from({ length: I.COUNT - 1 }, (_, i) => i + 1));
+const I = require('../js/icons.js'); assert.deepEqual([...G.PRIZES.filter(p => p.k === 5).map(p => p.n), ...Object.values(G.FORM)].sort((a, b) => a - b), Array.from({ length: I.COUNT - 1 }, (_, i) => i + 1));
 for (let i = 0; i < I.COUNT; i++) { assert(I.pixels(i).every(c => /^#[0-9a-f]{3,6}$/.test(c)), i); assert(require('fs').statSync(__dirname + '/../icons/' + i + '.png').size > 200); }
 console.log('OK');
 s = G.fresh(); s.coin = 100; s.miss = 20; assert.equal(G.pull(s, 1, () => (G.RATE.USSR + G.RATE.GOAT + G.RATE.MYTHIC + G.RATE.LEGENDARY + G.RATE.EPIC + .1) / 100)[0].p.r, 'UR'); assert.equal(s.miss, 0);      // UR でも天井の数え直し
@@ -37,4 +37,11 @@ s = G.fresh(); s.coin = 100; s.miss = 20; assert.equal(G.pull(s, 1, () => (G.RAT
   assert.deepEqual([8, 13, 24].map(n => G.fix({ own, eq: [0, 0, 0, 0, 0, n] }).eq[5]), [0, 13, 24]);      // ドット絵はプレイヤー用には使えない
   for (let i = 0; i < I.COUNT; i++) assert.equal(G.canApp(i), !I.hidden(i), i);
   const base = G.fix({ own, eq: [0, 0, 0, 0, 0, 8] }), a = G.fix({ own, eq: [0, 0, 0, 0, 0, 13], app: 8 }), b = G.fix({ own, eq: [0, 0, 0, 0, 0, 8], app: 9 }), r = G.merge(G.merge(base, a, base), b, base); assert.deepEqual([r.eq[5], r.app], [13, 9]);
+}
+// 2回目で姿が変わる景品：1回目は凍ったまま、2回目で変わり、3回目からはそのまま。2台で1回ずつ引いて合わせても変わる
+{
+  const at = G.PRIZES.filter(p => p.r === 'EPIC').findIndex(p => p.id === '5-47'), x = (G.RATE.USSR + G.RATE.GOAT + G.RATE.MYTHIC + G.RATE.LEGENDARY + .1) / 100, got = []; s = G.fresh(); s.coin = 300;
+  for (let i = 0; i < 3; i++) { let c = 0; const [o] = G.pull(s, 1, () => c++ ? (at + .5) / G.PRIZES.filter(p => p.r === 'EPIC').length : x); assert.equal(o.p.id, '5-47'); got.push([o.isNew, o.n, o.evo]); }
+  assert.deepEqual(got, [[true, 47, false], [false, 48, true], [false, 48, false]]);
+  const one = G.fix({ own: { '5-47': 1 }, eq: [0, 0, 0, 0, 0, 47] }), m = G.merge(one, one, G.fresh()); assert.equal(G.look(one, 5, 47), 47); assert.equal(G.look(m, 5, 47), 48); assert.equal(m.eq[5], 47); assert.equal(G.look({ own: { '5-8': 5 } }, 5, 8), 8);
 }

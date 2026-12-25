@@ -10,7 +10,7 @@
     ['R', 5, 1, 'あかいG'], ['R', 5, 2, 'みどりのG'], ['R', 5, 3, 'きいろいG'], ['R', 5, 4, 'ハート'], ['R', 5, 5, 'コイン'], ['R', 5, 6, 'サイコロ'], ['R', 5, 42, 'GAME CENTER'],
     ['R', 5, 24, 'なきわらい'], ['R', 5, 25, 'ぴえん'], ['R', 5, 26, 'サングラス'], ['R', 5, 27, 'ドクロ'], ['R', 5, 28, 'おばけ'], ['R', 5, 29, 'ピエロ'], ['R', 5, 31, 'ほのお'], ['R', 5, 32, 'おすし'], ['R', 5, 33, 'いぬ'], ['R', 5, 34, 'ユニコーン'], ['R', 5, 35, 'うちゅうじん'],
     ['SR', 5, 7, 'コントローラー'], ['SR', 5, 8, 'ひよこ'], ['SR', 5, 9, 'ねこ'], ['SR', 5, 30, 'うんち'], ['SR', 5, 36, 'なかゆび'], ['SR', 5, 37, 'ちょっとだけ'], ['SR', 5, 38, 'おなかぽっこり'], ['SSR', 5, 10, 'きんのG'], ['SSR', 5, 11, 'にじいろのG'], ['SSR', 5, 12, 'おうかん'], ['SSR', 5, 39, 'Montjoie Saint Denis'], ['UR', 5, 13, '夜間の男'], ['UR', 5, 17, 'ライバル会社の社長'], ['UR', 5, 18, 'ロケットマン'], ['UR', 5, 40, '仲直り'], ['UR', 5, 41, 'VRの人'],
-    ['EPIC', 5, 14, 'こくりゅう'], ['EPIC', 5, 23, 'レモン'], ['LEGENDARY', 5, 15, 'げんそうダイヤ'], ['LEGENDARY', 5, 20, '偉大なお方'], ['LEGENDARY', 5, 46, '中国の独裁者'], ['MYTHIC', 5, 16, 'うちゅうのぬし'], ['MYTHIC', 5, 43, 'GAME CENTRE'], ['MYTHIC', 5, 19, 'ツーショット'], ['MYTHIC', 5, 22, 'インドの宗教のシンボル'],
+    ['EPIC', 5, 14, 'こくりゅう'], ['EPIC', 5, 23, 'レモン'], ['EPIC', 5, 47, 'マライア・キャリー'], ['EPIC', 5, 49, '王様'], ['LEGENDARY', 5, 15, 'げんそうダイヤ'], ['LEGENDARY', 5, 20, '偉大なお方'], ['LEGENDARY', 5, 46, '中国の独裁者'], ['MYTHIC', 5, 16, 'うちゅうのぬし'], ['MYTHIC', 5, 43, 'GAME CENTRE'], ['MYTHIC', 5, 19, 'ツーショット'], ['MYTHIC', 5, 22, 'インドの宗教のシンボル'],
     ['GOAT', 5, 44, 'アルゼンチンの方の史上最高'], ['GOAT', 5, 45, 'ポルトガルの方の史上最高'], ['USSR', 5, 21, '平等']      // シークレット。引くまで画面に名前を出さない
   ];
   const PRIZES = L.map(([r, k, n, name]) => ({ id: k + '-' + n, r, k, n, name }));
@@ -18,6 +18,8 @@
   const EACH = { USSR: .5, GOAT: .1, MYTHIC: .05, LEGENDARY: .1, EPIC: .5, UR: .5, SSR: 1, SR: 2 }, RATE = {};
   Object.keys(EACH).forEach(r => { RATE[r] = +(EACH[r] * PRIZES.filter(p => p.r === r).length).toFixed(4); }); RATE.R = +(100 - Object.values(RATE).reduce((a, b) => a + b)).toFixed(4);
   const BACK = { R: 10, SR: 30, SSR: 100, UR: 300, EPIC: 500, LEGENDARY: 2000, MYTHIC: 5000, USSR: 500, GOAT: 2000 }, SECRET = ['USSR', 'GOAT'], TOP = Object.keys(EACH).filter(r => r !== 'SR');      // TOP: SSR以上
+  // 2回目を引くと姿が変わる景品と、変わったあとの絵
+  const FORM = { '5-47': 48 }, look = (s, k, n) => { const f = FORM[k + '-' + n]; return f && s.own[k + '-' + n] > 1 ? f : n; };
   const COST = 100, CEIL = 50, GIFT = 1000, WIN = 30, LOSE = 10, MIN = 6;
   const fresh = () => ({ v: 1, coin: 0, own: {}, eq: [0, 0, 0, 0, 0, 0], app: 0, miss: 0, gift: false, last: null });
   // k=5 のアイコンは2種類に分かれる。ドット絵はアプリ用（ホーム画面とタブ）、写真・イラスト・シンボル・絵文字はプレイヤー用（名前の横）。0 の G は両方の基本
@@ -45,7 +47,7 @@
     s.miss = TOP.includes(r) ? 0 : s.miss + 1;
     const pool = PRIZES.filter(p => p.r === r), p = pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))], isNew = !s.own[p.id];
     s.own[p.id] = (s.own[p.id] || 0) + 1; const back = isNew ? 0 : BACK[r]; s.coin += back;
-    return { p, isNew, back };
+    return { p, isNew, back, n: look(s, p.k, p.n), evo: !!FORM[p.id] && s.own[p.id] === 2 };
   }
   // n連。10連は最後の1つがSR以上になる（それまでに出ていれば通常どおり）
   function pull(s, n, rnd = Math.random) {
@@ -59,6 +61,6 @@
     if (s.last === game) return null; s.last = game;
     const c = drops < MIN ? 0 : lost ? LOSE : WIN; s.coin += c; return c;
   }
-  root.Gacha = { PRIZES, EACH, RATE, BACK, TOP, SECRET, COST, CEIL, GIFT, WIN, LOSE, MIN, canApp, fresh, fix, merge, pull, reward };
+  root.Gacha = { PRIZES, EACH, RATE, BACK, TOP, SECRET, COST, CEIL, GIFT, WIN, LOSE, MIN, FORM, look, canApp, fresh, fix, merge, pull, reward };
   if (typeof module !== 'undefined') module.exports = root.Gacha;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -47,8 +47,8 @@
     HIDE,
     [DRAGON, '#3a0610', '#ff5a3c', { Y: '#ffd23f', G: '#2a2438', L: '#5b4f78', R: '#ff3b2e', K: '#fff', W: '#fff' }, null, '#ff9a3d'], [DIA, '#0c2b52', '#8ff4ff', { X: '#5fdcff', W: '#e8fdff', S: '#2c93d6', K: '#bff6ff' }, null, '#fff'],
     [COSMO, '#05030f', '#fff', { X: (x, y) => ['#ff6bd6', '#e05cf0', '#b45cff', '#8a5cff', '#6a6cff', '#4a8cff', '#2eb4ff', '#2ed6ff', '#2ee6e0', '#3df0b8', '#5cf59a', '#8cff8a'][y], W: '#fff', R: '#ffe14a', K: '#12083a' }, null, '#ffe14a'],
-    HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, ...EMOJI.map(() => HIDE), HIDE, HIDE, CENTER, CENTRE, HIDE, HIDE, HIDE
-  ], PHOTOS = [13, 17, 18, 19, 20, 21, 22, 23, 40, 41, 44, 45, 46];
+    HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, HIDE, ...EMOJI.map(() => HIDE), HIDE, HIDE, CENTER, CENTRE, HIDE, HIDE, HIDE, HIDE, HIDE, HIDE
+  ], PHOTOS = [13, 17, 18, 19, 20, 21, 22, 23, 40, 41, 44, 45, 46, 47, 48, 49];
   // 動く写真。コマを左上から並べた1枚の画像を、順に見せる
   const MOVE = { 44: { count: 39, cols: 7, size: 144, ms: 67 }, 45: { count: 24, cols: 6, size: 144, ms: 100 } }, sheet = {}, live = new Map(), calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: true };
   // 色の並び（16×16。文字のアイコンは48×48）
