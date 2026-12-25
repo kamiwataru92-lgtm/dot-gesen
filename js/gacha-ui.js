@@ -3,7 +3,7 @@
   const G = Gacha, $ = i => document.getElementById(i), KEY = 'dg-gacha';
   const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   let S; try { S = G.fix(JSON.parse(localStorage.getItem(KEY))); } catch { S = G.fresh(); }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 保存できなくても遊べる */ } };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 保存できなくても遊べる */ } }, save = () => { keep(); if (window.Wallet) Wallet.touch(); };
   // ほかのタブで増減したら合わせる
   const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = G.fix(JSON.parse(o)); } catch { /* 今の値のまま */ } };
   const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = S.coin.toLocaleString('ja-JP'); });
@@ -118,6 +118,9 @@
   window.GachaUI = {
     open, book: () => { open(); book(); }, coins, eq: () => S.eq.slice(0, 5),
     reward: (game, lost, drops) => { load(); const c = G.reward(S, game, lost, drops); save(); coins(); return c; },
+    data: () => { load(); return G.fix(S); },
+    // アカウントと合わせた中身を入れる（演出の途中なら、画面は終わってから変わる）
+    put(o) { S = G.fix(o); keep(); coins(); Icons.apply(S.eq[5]); if ($('gacha').hidden || run) return; if (!$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } else top(); },
     frame: t => { if (run) stage(t); else if (!$('gTop').hidden) banner(t); }
   };
 })();

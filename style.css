@@ -60,7 +60,7 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 .banner h1 { position: relative; margin-top: 12px; font: 400 clamp(30px, 9.6vw, 44px)/1.3 "DotGothic16", monospace; text-shadow: 0 0 3px #fff, 0 0 8px var(--pk), 0 0 20px var(--pk), 3px 3px 0 #a3105a; }
 .banner p { position: absolute; inset: auto 0 0; padding: 4px; background: #000c; color: var(--ye); font-size: 15px; }
 /* 角が欠けた、ドット絵のわく */
-.gift, .pulls button, .links button, .wide, #skip, .gc dialog .key { --c: var(--cy); position: relative; border: 0; border-radius: 0; margin: 3px; background: color-mix(in srgb, var(--c) 14%, #07041a); color: #fff; text-shadow: 0 0 8px var(--c); box-shadow: 0 -3px var(--c), 0 3px var(--c), -3px 0 var(--c), 3px 0 var(--c), 0 0 18px color-mix(in srgb, var(--c) 60%, #0000); }
+.gift, .pulls button, #acBtn, .links button, .wide, #skip, .gc dialog .key { --c: var(--cy); position: relative; border: 0; border-radius: 0; margin: 3px; background: color-mix(in srgb, var(--c) 14%, #07041a); color: #fff; text-shadow: 0 0 8px var(--c); box-shadow: 0 -3px var(--c), 0 3px var(--c), -3px 0 var(--c), 3px 0 var(--c), 0 0 18px color-mix(in srgb, var(--c) 60%, #0000); }
 .gift { --c: var(--gr); min-height: 54px; padding: 6px 12px; font-size: 18px; line-height: 1.35; }
 .gift b { display: block; font-size: 13px; font-weight: 400; color: var(--gr); }
 .ceil p { font-size: 14px; } .ceil div { height: 12px; margin: 5px 3px 3px; background: #1d1650; box-shadow: 0 -3px #4a3fa8, 0 3px #4a3fa8, -3px 0 #4a3fa8, 3px 0 #4a3fa8; } .ceil i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #0000 0 9px, #1d1650 0 12px), linear-gradient(90deg, var(--cy), var(--pk)); }
@@ -74,6 +74,7 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 .how { font-size: 14px; text-align: center; line-height: 1.5; color: #cfcbf0; }
 .links { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
 .links button, .wide { --c: var(--ye); min-height: 48px; padding: 6px; }
+#acct { display: grid; gap: 8px; text-align: center; font-size: 14px; line-height: 1.5; color: #cfcbf0; } #acct.ok p { color: var(--gr); } #acct.ok p::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--gr); box-shadow: 0 0 8px var(--gr); } #acct.err p { color: #ff9ec9; }
 #gBook { padding-top: 16px; } #gBook > p { font-size: 14px; color: #cfcbf0; }
 .gc h2 { font-size: 26px; font-weight: 400; line-height: 1.3; text-shadow: 0 0 3px #fff, 0 0 8px var(--cy), 0 0 20px var(--cy); } .gc h2 small { font: 400 13px "Press Start 2P", monospace; color: var(--ye); text-shadow: none; }
 #shelf { display: grid; gap: 22px; } #shelf h3 { margin: 0 0 8px; font-size: 17px; font-weight: 400; color: var(--pk); text-shadow: 0 0 10px var(--pk); }
@@ -97,6 +98,7 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 #res .links button { min-height: 52px; } #again { --c: var(--pk); }
 .gc dialog { background: #07041a; color: #fff; border: 3px solid var(--cy); border-radius: 0; box-shadow: 0 0 24px var(--cy); } .gc dialog::backdrop { background: #000c; } .gc dialog .key { width: calc(100% - 6px); }
 #rateT p { display: flex; justify-content: space-between; border-bottom: 1px solid #453d80; padding: 4px 0; } #rateT b { font-weight: 400; color: var(--ye); } #rateT small { display: block; margin: 8px 0 14px; font-size: 14px; line-height: 1.6; }
+#acBtn { --c: var(--gr); min-height: 48px; padding: 6px 12px; } #acBtn:disabled { opacity: .5; }
 @media (max-height: 700px) { .banner { height: 34dvh; } #gacha main { gap: 8px; } .pulls button { min-height: 66px; } }
 
 /* ==== シーソー：実験室 ==== */

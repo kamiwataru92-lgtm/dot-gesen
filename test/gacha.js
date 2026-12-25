@@ -11,6 +11,15 @@ assert(Math.abs(c.SSR / 2000 - 3) < .2 && Math.abs(c.SR / 2000 - 17) < .4); cons
 s = G.fresh(); assert.equal(G.reward(s, 'a', false, 9), 30); assert.equal(G.reward(s, 'a', false, 9), null); assert.equal(G.reward(s, 'b', true, 9), 10); assert.equal(G.reward(s, 'c', false, 3), 0); assert.equal(s.coin, 40);
 // 壊れた保存データ
 assert.equal(G.fix({ coin: -5, eq: ['x', 4], own: { '1-4': 1, zz: 3 } }).coin, 0); assert.deepEqual(G.fix({ eq: [9, 4], own: { '1-4': 1 } }).eq, [0, 4, 0, 0, 0, 0]); assert.deepEqual(G.fix(null), G.fresh());
+// アカウントとの合わせ方：2台で別々に増減しても、消えず、二重にもならない
+{
+  const M = G.merge, mk = (coin, own = {}, eq = [0, 0, 0, 0, 0, 0], o = {}) => G.fix({ coin, own, eq, ...o });
+  let acc = M(null, mk(500, { '0-1': 1 }, [1, 0, 0, 0, 0, 0], { gift: true, miss: 7 }), null); assert.deepEqual([acc.coin, acc.own, acc.eq[0], acc.gift, acc.miss], [500, { '0-1': 1 }, 1, true, 7]);
+  const blank = M(acc, G.fresh(), null); assert.deepEqual(blank, acc);      // 入れ直した端末は、そのまま元に戻る
+  const base = acc, a = mk(400, { '0-1': 1, '5-3': 1 }, [1, 0, 0, 0, 0, 3], { gift: true, miss: 8 }), b = mk(530, { '0-1': 2 }, [0, 0, 0, 0, 0, 0], { gift: true, miss: 7 });
+  acc = M(acc, a, base); acc = M(acc, b, base); assert.deepEqual([acc.coin, acc.own, acc.eq, acc.miss], [430, { '0-1': 2, '5-3': 1 }, [0, 0, 0, 0, 0, 3], 8]);
+  assert.deepEqual(M(acc, acc, acc), acc); assert.equal(M(mk(50), mk(0), mk(100)).coin, 0); assert.equal(M({ coin: 'x', own: 3 }, mk(5), null).coin, 5);
+}
 // アイコン：景品の数と絵の数が合い、画像ファイルもある
 const I = require('../js/icons.js'); assert.deepEqual(G.PRIZES.filter(p => p.k === 5).map(p => p.n), Array.from({ length: I.COUNT - 1 }, (_, i) => i + 1));
 for (let i = 0; i < I.COUNT; i++) { assert(I.pixels(i).every(c => /^#[0-9a-f]{3,6}$/.test(c)), i); assert(require('fs').statSync(__dirname + '/../icons/' + i + '.png').size > 200); }

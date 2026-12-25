@@ -22,6 +22,13 @@
     if (Array.isArray(o.eq)) s.eq = s.eq.map((_, k) => s.own[k + '-' + o.eq[k]] ? o.eq[k] : 0);
     return s;
   }
+  // アカウントの中身 a に、端末 s が前回（base）から増減した分を足す。着せかえなどは、端末で変えていればそちらを使う
+  function merge(a, s, base) {
+    a = fix(a); s = fix(s); const b = fix(base), r = fresh(), pick = k => JSON.stringify(s[k]) !== JSON.stringify(b[k]) ? s[k] : a[k];
+    r.coin = Math.max(0, a.coin + s.coin - b.coin); r.gift = a.gift || s.gift; r.miss = pick('miss'); r.last = pick('last');
+    PRIZES.forEach(({ id }) => { const c = Math.max(0, (a.own[id] || 0) + (s.own[id] || 0) - (b.own[id] || 0)); if (c) r.own[id] = c; });
+    r.eq = a.eq.map((n, k) => s.eq[k] !== b.eq[k] ? s.eq[k] : n); return fix(r);
+  }
   function one(s, rnd, sr) {
     const x = rnd() * 100; let r = x < RATE.SSR ? 'SSR' : x < RATE.SSR + RATE.SR || sr ? 'SR' : 'R';
     if (s.miss >= CEIL - 1) r = 'SSR';
@@ -42,6 +49,6 @@
     if (s.last === game) return null; s.last = game;
     const c = drops < MIN ? 0 : lost ? LOSE : WIN; s.coin += c; return c;
   }
-  root.Gacha = { PRIZES, RATE, BACK, COST, CEIL, GIFT, WIN, LOSE, MIN, fresh, fix, pull, reward };
+  root.Gacha = { PRIZES, RATE, BACK, COST, CEIL, GIFT, WIN, LOSE, MIN, fresh, fix, merge, pull, reward };
   if (typeof module !== 'undefined') module.exports = root.Gacha;
 })(typeof window !== 'undefined' ? window : globalThis);

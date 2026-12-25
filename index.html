@@ -10,7 +10,7 @@
 <link rel="icon" id="ico" type="image/png" href="icons/0.png">
 <link rel="apple-touch-icon" id="touch" href="icons/0.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&display=swap">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body class="neon">
 <div id="hub">
@@ -58,9 +58,10 @@
     <div class="ceil"><p id="ceilT"></p><div><i id="ceilB"></i></div></div>
     <div class="pulls"><button type="button" id="p1"><b>1回</b><span><i class="c"></i>100</span></button><button type="button" id="p10"><em>SR以上1つ確定</em><b>10回</b><span><i class="c"></i>1000</span></button></div>
     <p class="how" id="need">オンライン対戦でコインがもらえます<br>勝つと30枚、負けても10枚</p>
+    <div id="acct"><p id="acT" aria-live="polite"></p><button type="button" id="acBtn" hidden></button></div>
     <div class="links"><button type="button" id="toBook">コレクション</button><button type="button" id="toRate">提供割合</button></div>
   </main>
-  <main id="gBook" hidden><h2>コレクション <small id="gotN"></small></h2><p>持っているものをえらぶと使えます。アイコンは、トップ画面とブラウザのタブに出ます。ホーム画面のアイコンは、変えたあとに追加し直すと変わります。重りの絵柄で強さは変わりません。</p><div id="shelf"></div><button type="button" class="wide" id="bookBack">ガチャへもどる</button></main>
+  <main id="gBook" hidden><h2>コレクション <small id="gotN"></small></h2><p>持っているものをえらぶと使えます。アイコンは、トップ画面とブラウザのタブに出ます。ホーム画面のアイコンは、変えたあとに追加し直すと変わります（先にガチャの画面でログインして、コインと景品を保存してください）。重りの絵柄で強さは変わりません。</p><div id="shelf"></div><button type="button" class="wide" id="bookBack">ガチャへもどる</button></main>
   <div id="pull" hidden>
     <canvas id="pc" aria-hidden="true"></canvas>
     <div id="cap1" aria-live="polite"></div>
@@ -110,23 +111,24 @@
   </section>
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
-<script src="js/core.js?v=13"></script>
-<script src="js/icons.js?v=13"></script>
-<script src="js/skins.js?v=13"></script>
-<script src="js/gacha.js?v=13"></script>
-<script src="js/seesaw.js?v=13"></script>
-<script src="js/gomoku.js?v=13"></script>
-<script src="js/goban.js?v=13"></script>
-<script src="js/hub.js?v=13"></script>
-<script src="js/gacha-ui.js?v=13"></script>
-<script src="js/net.js?v=13"></script>
-<script src="js/p2p.js?v=13"></script>
-<script src="js/play-seesaw.js?v=13"></script>
-<script src="js/play-gomoku.js?v=13"></script>
-<script src="js/spy.js?v=13"></script>
-<script src="js/forest.js?v=13"></script>
-<script src="js/play-spy.js?v=13"></script>
-<script src="js/friends.js?v=13"></script>
-<script src="js/main.js?v=13"></script>
+<script src="js/core.js?v=14"></script>
+<script src="js/icons.js?v=14"></script>
+<script src="js/skins.js?v=14"></script>
+<script src="js/gacha.js?v=14"></script>
+<script src="js/seesaw.js?v=14"></script>
+<script src="js/gomoku.js?v=14"></script>
+<script src="js/goban.js?v=14"></script>
+<script src="js/hub.js?v=14"></script>
+<script src="js/gacha-ui.js?v=14"></script>
+<script src="js/net.js?v=14"></script>
+<script src="js/p2p.js?v=14"></script>
+<script src="js/play-seesaw.js?v=14"></script>
+<script src="js/play-gomoku.js?v=14"></script>
+<script src="js/spy.js?v=14"></script>
+<script src="js/forest.js?v=14"></script>
+<script src="js/play-spy.js?v=14"></script>
+<script src="js/friends.js?v=14"></script>
+<script src="js/wallet.js?v=14"></script>
+<script src="js/main.js?v=14"></script>
 </body>
 </html>
