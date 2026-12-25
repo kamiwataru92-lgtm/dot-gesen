@@ -8,13 +8,13 @@
   // ほかのタブで増減したら合わせる
   const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = read(JSON.parse(o)); } catch { /* 今の値のまま */ } };
   const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = Admin.on ? '∞' : S.coin.toLocaleString('ja-JP'); });
-  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff', EPIC: '#ff5a3c', LEGENDARY: '#8ff4ff', MYTHIC: '#fff', USSR: '#ff2a1f' }, top2 = r => G.TOP.includes(r);
+  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff', EPIC: '#ff5a3c', LEGENDARY: '#8ff4ff', MYTHIC: '#fff', USSR: '#ff2a1f', GOAT: '#ffd23f' }, top2 = r => G.TOP.includes(r);
   // UR より上の演出：[光の色, ふるえる長さ, 音の数, 紙ふぶき]
-  const FX = { USSR: [['#e01010', '#ffe14a'], 3.6, 31, 180], UR: [['#fff', '#ffe14a'], 1.9, 16, 70], EPIC: [['#ff5a3c', '#ffd23f'], 2.3, 19, 90], LEGENDARY: [['#8ff4ff', '#4a7dff'], 2.7, 23, 120], MYTHIC: [['#ff3d9a', '#ffe14a', '#2ee6ff', '#5cf59a', '#c77bff'], 3.6, 31, 180] };
+  const FX = { GOAT: [['#ffd23f', '#ffffff'], 3.2, 28, 170], USSR: [['#e01010', '#ffe14a'], 3.6, 31, 180], UR: [['#fff', '#ffe14a'], 1.9, 16, 70], EPIC: [['#ff5a3c', '#ffd23f'], 2.3, 19, 90], LEGENDARY: [['#8ff4ff', '#4a7dff'], 2.7, 23, 120], MYTHIC: [['#ff3d9a', '#ffe14a', '#2ee6ff', '#5cf59a', '#c77bff'], 3.6, 31, 180] };
   const hue = (t, i = 0) => `hsl(${(t * 90 + i * 40) % 360} 95% 62%)`;
 
   // シークレットは、引いた人にだけ見せる
-  const known = p => p.r !== G.SECRET || !!S.own[p.id], label = r => r === G.SECRET && !G.PRIZES.some(p => p.r === r && S.own[p.id]) ? 'シークレット' : r;
+  const known = p => !G.SECRET.includes(p.r) || !!S.own[p.id], label = r => G.SECRET.includes(r) && !G.PRIZES.some(p => p.r === r && S.own[p.id]) ? 'シークレット' : r;
 
   function top() {
     coins(); $('gift').hidden = S.gift; const left = G.CEIL - S.miss;

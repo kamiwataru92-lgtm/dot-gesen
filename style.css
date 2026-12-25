@@ -84,7 +84,7 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 .it canvas { width: 100%; max-width: 60px; aspect-ratio: 108/102; }
 .it u { position: absolute; top: 0; left: 0; padding: 0 5px; font-size: 11px; text-decoration: none; background: var(--r); color: #000; line-height: 1.4; }
 .it.R { --r: var(--cy); } .it.SR { --r: var(--ye); } .it.LEGENDARY u { font-size: 10px; letter-spacing: 0; }
-.it.USSR { --r: #ffe14a; background: linear-gradient(160deg, #e01010, #6b0000); }
+.it.GOAT { --r: #ffd23f; background: linear-gradient(160deg, #fff3b8, #b87a00 45%, #3a2400); } .it.USSR { --r: #ffe14a; background: linear-gradient(160deg, #e01010, #6b0000); }
 .it.EPIC { --r: #ff5a3c; background: linear-gradient(160deg, #8a1010, #2a0a14 50%, #a86b00); } .it.LEGENDARY { --r: #8ff4ff; background: linear-gradient(160deg, #1d5fb8, #0a1c48 50%, #22a5c4); } .it.MYTHIC { --r: #ffe14a; background: linear-gradient(160deg, #ff3d9a, #7a2bd6 35%, #1566c0 65%, #12a87a); }
 .it.UR { --r: #fff; background: linear-gradient(160deg, #ff3d9a, #8a6a00 45%, #0f8ea8); } .it.SSR { --r: var(--pk); background: linear-gradient(160deg, #6b1a70, #2a2364 50%, #155a78); }
 .it.on { box-shadow: 0 -3px #fff, 0 3px #fff, -3px 0 #fff, 3px 0 #fff, 0 0 18px 5px var(--r); } .it.on::after { content: "使用中"; position: absolute; bottom: -11px; padding: 0 6px; background: #fff; color: #000; }
@@ -94,7 +94,7 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 #pc { width: 100%; height: 100%; display: block; }
 #cap1 { position: absolute; inset: auto 0 16dvh; text-align: center; pointer-events: none; line-height: 1.35; }
 #cap1 b { display: block; font: 400 34px/1.4 "Press Start 2P", monospace; } #cap1 b, #cap1 strong { text-shadow: 3px 3px 0 #07041a, -2px -2px 0 #07041a, 2px -2px 0 #07041a, -2px 2px 0 #07041a, 0 0 18px currentColor; }
-#cap1 .R { color: var(--cy); } #cap1 .SR { color: var(--ye); } #cap1 .SSR { color: #ff7cbb; font-size: 50px; } #cap1 .EPIC { font-size: 66px; } #cap1 .USSR { color: #ffe14a; font-size: min(17vw, 76px); text-shadow: 0 0 10px #ff2a1f, 0 0 30px #e00000; } #cap1 .LEGENDARY { font-size: min(10vw, 60px); } #cap1 .EPIC { color: #ffd23f; text-shadow: 0 0 10px #ff5a3c, 0 0 28px #ff2a10; } #cap1 .LEGENDARY { color: #e8fdff; text-shadow: 0 0 10px #5fdcff, 0 0 28px #2a6cff; } #cap1 .MYTHIC { color: #fff; font-size: min(15vw, 76px); text-shadow: 3px 0 0 #ff3d9a, -3px 0 0 #2ee6ff, 0 0 30px #ffe14a; }
+#cap1 .R { color: var(--cy); } #cap1 .SR { color: var(--ye); } #cap1 .SSR { color: #ff7cbb; font-size: 50px; } #cap1 .EPIC { font-size: 66px; } #cap1 .GOAT { color: #fff6c9; font-size: min(13vw, 66px); text-shadow: 3px 3px 0 #a86b00, 0 0 12px #ffd23f, 0 0 34px #ffb000; } #cap1 .USSR { color: #ffe14a; font-size: min(17vw, 76px); text-shadow: 0 0 10px #ff2a1f, 0 0 30px #e00000; } #cap1 .LEGENDARY { font-size: min(10vw, 60px); } #cap1 .EPIC { color: #ffd23f; text-shadow: 0 0 10px #ff5a3c, 0 0 28px #ff2a10; } #cap1 .LEGENDARY { color: #e8fdff; text-shadow: 0 0 10px #5fdcff, 0 0 28px #2a6cff; } #cap1 .MYTHIC { color: #fff; font-size: min(15vw, 76px); text-shadow: 3px 0 0 #ff3d9a, -3px 0 0 #2ee6ff, 0 0 30px #ffe14a; }
 #cap1 .UR { color: #fff; font-size: 60px; text-shadow: 0 0 10px #ffe14a, 0 0 24px var(--pk), 0 0 40px var(--cy); }
 #cap1 strong { display: block; font-size: 30px; font-weight: 400; } #cap1 span { display: inline-block; margin-top: 8px; padding: 1px 14px; background: #ffe14a; color: #000; } #cap1 span.dup { background: #453d80; color: #fff; }
 #skip { position: absolute; top: 12px; right: 12px; min-height: 44px; padding: 0 18px; }

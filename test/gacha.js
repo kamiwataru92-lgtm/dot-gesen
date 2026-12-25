@@ -5,7 +5,7 @@ for (let i = 0; i < 3000; i++) { s = G.fresh(); s.coin = 1000; const o = G.pull(
 // 天井：SSRを引けない乱数でも50回目に出る
 s = G.fresh(); let n = 0, r; do { s.coin = 100; r = G.pull(s, 1, () => .99)[0].p.r; n++; } while (r !== 'SSR'); assert.equal(n, 50); assert.equal(s.miss, 0);
 // 単発の確率（天井の影響を除く）
-const c = { R: 0, SR: 0, SSR: 0, UR: 0, EPIC: 0, LEGENDARY: 0, MYTHIC: 0, USSR: 0 }; for (let i = 0; i < 200000; i++) { s = G.fresh(); s.coin = 100; c[G.pull(s, 1)[0].p.r]++; }
+const c = { R: 0, SR: 0, SSR: 0, UR: 0, EPIC: 0, LEGENDARY: 0, MYTHIC: 0, USSR: 0, GOAT: 0 }; for (let i = 0; i < 200000; i++) { s = G.fresh(); s.coin = 100; c[G.pull(s, 1)[0].p.r]++; }
 assert(Math.abs(Object.values(G.RATE).reduce((a, b) => a + b) - 100) < 1e-9 && G.RATE.R / G.PRIZES.filter(p => p.r === 'R').length > G.EACH.SR); Object.entries(c).forEach(([r, n]) => assert(Math.abs(n / 2000 - G.RATE[r]) < .03 + Math.sqrt(G.RATE[r]) * .06, r)); console.log('確率', c);
 // 報酬は1試合に1回
 s = G.fresh(); assert.equal(G.reward(s, 'a', false, 9), 30); assert.equal(G.reward(s, 'a', false, 9), null); assert.equal(G.reward(s, 'b', true, 9), 10); assert.equal(G.reward(s, 'c', false, 3), 0); assert.equal(s.coin, 40);
@@ -25,7 +25,7 @@ assert.deepEqual(G.fix({ own: { '5-99': 2, zz: 1 }, eq: [0, 0, 0, 0, 0, 99] }), 
 const I = require('../js/icons.js'); assert.deepEqual(G.PRIZES.filter(p => p.k === 5).map(p => p.n).sort((a, b) => a - b), Array.from({ length: I.COUNT - 1 }, (_, i) => i + 1));
 for (let i = 0; i < I.COUNT; i++) { assert(I.pixels(i).every(c => /^#[0-9a-f]{3,6}$/.test(c)), i); assert(require('fs').statSync(__dirname + '/../icons/' + i + '.png').size > 200); }
 console.log('OK');
-s = G.fresh(); s.coin = 100; s.miss = 20; assert.equal(G.pull(s, 1, () => (G.RATE.USSR + G.RATE.MYTHIC + G.RATE.LEGENDARY + G.RATE.EPIC + .1) / 100)[0].p.r, 'UR'); assert.equal(s.miss, 0);      // UR でも天井の数え直し
+s = G.fresh(); s.coin = 100; s.miss = 20; assert.equal(G.pull(s, 1, () => (G.RATE.USSR + G.RATE.GOAT + G.RATE.MYTHIC + G.RATE.LEGENDARY + G.RATE.EPIC + .1) / 100)[0].p.r, 'UR'); assert.equal(s.miss, 0);      // UR でも天井の数え直し
 // 境目ちょうどの前後で、レア度が正しく切りかわる。どのレア度にも景品がある
 { let sum = 0; for (const [r, v] of Object.entries(G.RATE)) { for (const x of [sum + .001, sum + v - .001]) { s = G.fresh(); s.coin = 100; assert.equal(G.pull(s, 1, () => x / 100)[0].p.r, r); s = G.fresh(); s.coin = 100; s.miss = 49; assert.equal(G.pull(s, 1, () => x / 100)[0].p.r, G.TOP.includes(r) ? r : 'SSR'); } sum += v; } }
 // UR は1種ずつ、同じ0.5%で出る
