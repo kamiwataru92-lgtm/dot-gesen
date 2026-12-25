@@ -12,6 +12,8 @@ for (const k of [0, 1, 2, 3, 4]) for (const x of [60, 140]) { const a = lean([[x
 // 途中から作り直しても、続けて計算したものと同じになる
 { const l = [[-80, 3], [90, 2], [10, 1, 157], [-60, 4], [70, 4], [0, 2]].map(([x, k, a = 0]) => ({ x, k, a, by: 0 })), pos = w => w.b.map(b => [b.x, b.y, b.a]), a = pos(l.reduce((w, i) => C.settle(w, i), C.world())); l.forEach((_, i) => C.build(l.slice(0, i + 1))); assert.deepEqual(pos(C.build(l)), a); C.build([]); assert.deepEqual(pos(C.build(l)), a);
   let w = C.world(); l.forEach(i => { w = C.add(C.copy(w), i); while (!C.run(w)); }); assert.deepEqual(pos(w), a); }
+// はなした勢いは残るが、大きすぎる値や変な値は受け取らない
+{ const w = C.world(), f = C.fix(w, { x: 0, vx: 9999, w: -9999 }, 1); assert.deepEqual([f.vx, f.w], [110, -500]); const g = C.fix(w, { x: 0, vx: 'a', w: NaN }, 1); assert.deepEqual([g.vx, g.w], [0, 0]); const go = vx => C.settle(w, { x: 0, y: -120, a: 0, vx, w: 0, k: 1, by: 0 }).b[2].x; assert(go(80) > go(0) + 15); }
 // 積んである重りの中や下には置けない
 { const w = put([[0, 4]]), y = C.limit(w, 0, 0, 0); assert(y < -45 && y > -62, y); assert.equal(C.fix(w, { x: 0, y: 30, a: 0 }, 0).y, y); assert(C.limit(w, 100, 0, 0) > y); }
 // 抜けた人は飛ばす。変な手は受け取らない。負けた人が次の先手で、負け数は残る

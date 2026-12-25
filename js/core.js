@@ -86,12 +86,12 @@
     for (b.y = topOf(w) - b.hw - b.hh - 2; b.y < 40; b.y += 3) { for (let i = 0; i < w.b.length; i++) hit(w.b[i], b, out, i, 0); if (out.length) break; }
     return Math.floor(b.y) - 6;
   }
-  // 落とす場所を整える。x・y は中心、a は傾き（1/100 ラジアン）。y がなければ、置ける所の少し上
+  // 落とす場所を整える。x・y は中心、a は傾き、w は回る速さ（1/100 ラジアン）、vx は横の勢い。y がなければ、置ける所の少し上
   function fix(w, c, k) {
     const n = (v, m) => Math.max(-m, Math.min(m, Math.round(Number.isFinite(v) ? v : 0))), x = n(c.x, EDGE), a = n(c.a, 628), low = limit(w, x, a / 100, k);
-    return { x, y: Number.isFinite(c.y) ? Math.max(Math.floor(dropY(w)) - 60, Math.min(low, Math.round(c.y))) : low - 14, a };
+    return { x, y: Number.isFinite(c.y) ? Math.max(Math.floor(dropY(w)) - 60, Math.min(low, Math.round(c.y))) : low - 14, a, vx: n(c.vx, 110), w: n(c.w, 500) };
   }
-  function add(w, it) { const k = KINDS[it.k], p = it.y == null ? fix(w, it, it.k) : it; w.b.push(body(p.x, p.y, (p.a || 0) / 100, k.bw / 2, k.bh / 2, k.w, { k: it.k, by: it.by })); w.calm = 0; w.t = 0; return w; }
+  function add(w, it) { const k = KINDS[it.k], p = it.y == null ? fix(w, it, it.k) : it; w.b.push(body(p.x, p.y, (p.a || 0) / 100, k.bw / 2, k.bh / 2, k.w, { k: it.k, by: it.by, vx: p.vx || 0, w: (p.w || 0) / 100 })); w.calm = 0; w.t = 0; return w; }
   // 1コマ進めて、落ち着いたら true。落ち着いたところで速さを 0 にして、次の人に渡す
   function run(w) {
     step(w); if (w.broken) return false; w.calm++; if (w.calm % 18) return false;
@@ -103,7 +103,7 @@
   // 落とした結果。壊れたら broken に理由が入る
   function settle(w, it) { w = add(copy(w), it); while (!run(w) && !w.broken); return w; }
   // 置いた順番から、今のシーソーを作る（途中から来た人の端末でも同じになる）
-  const memo = { key: '', w: null }, keyOf = l => l.map(i => [i.x, i.y, i.a, i.k].join()).join('/');
+  const memo = { key: '', w: null }, keyOf = l => l.map(i => [i.x, i.y, i.a, i.vx, i.w, i.k].join()).join('/');
   function build(items) {
     const key = keyOf(items); if (memo.w && memo.key === key) return memo.w; let w, from = 0;
     if (memo.w && items.length && memo.key === keyOf(items.slice(0, -1))) { w = memo.w; from = items.length - 1; } else w = world();

@@ -10,5 +10,8 @@ assert(Math.abs(c.SSR / 2000 - 3) < .2 && Math.abs(c.SR / 2000 - 17) < .4); cons
 // 報酬は1試合に1回
 s = G.fresh(); assert.equal(G.reward(s, 'a', false, 9), 30); assert.equal(G.reward(s, 'a', false, 9), null); assert.equal(G.reward(s, 'b', true, 9), 10); assert.equal(G.reward(s, 'c', false, 3), 0); assert.equal(s.coin, 40);
 // 壊れた保存データ
-assert.equal(G.fix({ coin: -5, eq: ['x', 4], own: { '1-4': 1, zz: 3 } }).coin, 0); assert.deepEqual(G.fix({ eq: [9, 4], own: { '1-4': 1 } }).eq, [0, 4, 0, 0, 0]); assert.deepEqual(G.fix(null), G.fresh());
+assert.equal(G.fix({ coin: -5, eq: ['x', 4], own: { '1-4': 1, zz: 3 } }).coin, 0); assert.deepEqual(G.fix({ eq: [9, 4], own: { '1-4': 1 } }).eq, [0, 4, 0, 0, 0, 0]); assert.deepEqual(G.fix(null), G.fresh());
+// アイコン：景品の数と絵の数が合い、画像ファイルもある
+const I = require('../js/icons.js'); assert.deepEqual(G.PRIZES.filter(p => p.k === 5).map(p => p.n), Array.from({ length: I.COUNT - 1 }, (_, i) => i + 1));
+for (let i = 0; i < I.COUNT; i++) { assert(I.pixels(i).every(c => /^#[0-9a-f]{3,6}$/.test(c)), i); assert(require('fs').statSync(__dirname + '/../icons/' + i + '.png').size > 200); }
 console.log('OK');
