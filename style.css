@@ -246,3 +246,8 @@ dialog .key { background: #ff6b57; color: #fff; }
 /* 自分のアイコン */
 #myicon { width: 76px; height: 76px; padding: 0; border: 0; background: none; } #myicon canvas { display: block; width: 100%; height: 100%; }
 #home { gap: 6dvh !important; }
+
+/* 入口の鍵 */
+#lock { width: min(100%, 420px); min-height: 100dvh; margin: auto; padding: 40px 28px; display: flex; flex-direction: column; justify-content: center; gap: 22px; text-align: center; }
+#lock label { font-size: 16px; } #lock input { color: #fff; background: #07041a; border: 3px solid var(--cy); border-radius: 0; text-align: center; font-size: 22px; letter-spacing: .08em; } #lerr { min-height: 1.6em; color: var(--ye); }
+#lock button { min-height: 60px; font-size: 22px; color: #fff; background: #000; border: 3px solid var(--pk); box-shadow: 0 0 14px var(--pk), inset 0 0 14px #ff3d9a80; }

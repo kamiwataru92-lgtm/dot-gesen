@@ -73,6 +73,7 @@
 | `js/hub.js` | 入口のネオン画面 |
 | `js/net.js` | オンライン通信（Supabase Realtime の中継のみ。DBは使わない） |
 | `js/p2p.js` | 端末同士を直接つなぐ通信（WebRTC。どうぶつスパイで使う） |
+| `js/gate.js` | 入口の鍵。招待リンクか合言葉がない人には、ゲームを読み込まない（合言葉はリポジトリに書かない。作り直しは `tools/gate.js`） |
 | `js/wallet.js` | コイン・景品・着せかえをアカウントに保存する |
 | `js/friends.js` | フレンドの登録・一覧・今いる部屋（Firebase） |
 | `firestore.rules` | Firebase のデータを読み書きできる人の決まり（Kalender と共用） |

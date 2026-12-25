@@ -48,7 +48,7 @@
   // ゲームの最初の画面
   function menu(text) {
     reset(); mode = 'menu'; go('game'); view(); $('quit').hidden = true; $('who').hidden = true; say(G.title + '\n' + G.lead);
-    if (location.search.includes('room=')) history.replaceState(null, '', location.pathname);
+    if (location.search.includes('room=')) history.replaceState(null, '', location.pathname + Gate.hash);
     const out = key('ゲーム一覧へ', () => go('list')); out.classList.add('sub');
     panel(text && el('p', '', text), key('ひとりで遊ぶ', solo, true, G.soloText), key('友達とオンライン', () => lobbyForm(), false, 'リンクで集まる 2〜4人'), !G.noLocal && key('1台で交代しながら', local, false, '2〜4人'), out);
   }
@@ -156,7 +156,7 @@
   function lobby() {
     say(host ? '友達を呼ぼう' : note ? note : s.players.length ? '始まるのを\n待っています' : '部屋を探しています…');
     if (!host) return panel(el('p', '', '部屋の番号'), el('p', 'code', code), el('p', '', note || (s.players.length ? '部屋を作った人がスタートします' : '')));
-    const url = location.origin + location.pathname + '?game=' + G.id + '&room=' + code + (location.search.includes('net=local') ? '&net=local' : '');
+    const url = location.origin + location.pathname + '?game=' + G.id + '&room=' + code + (location.search.includes('net=local') ? '&net=local' : '') + Gate.hash;
     const share = key('リンクを送る', async b => {
       try { if (navigator.share) await navigator.share({ title: G.title, text: G.title + 'で対戦しよう', url }); else { await navigator.clipboard.writeText(url); b.textContent = 'コピーしました'; } }
       catch (e) { if (e.name !== 'AbortError') b.textContent = '番号 ' + code + ' を伝えてください'; }
@@ -198,8 +198,8 @@
   };
   const q = new URLSearchParams(location.search); pick(Object.hasOwn(games, q.get('game')) ? q.get('game') : 'seesaw');      // game がない古いリンクはシーソー
   const room = (q.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-  if (room.length === 4) { menu(); history.replaceState(null, '', location.pathname + '?game=' + G.id + '&room=' + room); lobbyForm(room); }
-  else if (q.get('friend') || Friends.pending()) { const t = q.get('friend'); if (t) history.replaceState(null, '', location.pathname); go('friends'); if (t) Friends.open(/^\w{20,40}$/.test(t) ? t : 'none'); }
+  if (room.length === 4) { menu(); history.replaceState(null, '', location.pathname + '?game=' + G.id + '&room=' + room + Gate.hash); lobbyForm(room); }
+  else if (q.get('friend') || Friends.pending()) { const t = q.get('friend'); if (t) history.replaceState(null, '', location.pathname + Gate.hash); go('friends'); if (t) Friends.open(/^\w{20,40}$/.test(t) ? t : 'none'); }
   else go('home');
   frame();
   window.__dg = { get s() { return s; }, get G() { return G; }, get C() { return C; } };
