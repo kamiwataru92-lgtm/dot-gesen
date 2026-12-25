@@ -5,15 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GAME CENTER</title>
 <meta name="claude:search" content="黒い画面にネオンが光るレトロなゲームセンター。GAME CENTERのロゴからPLAYでゲーム一覧、ガチャガチャの画面へ進む。ゲームは、重りを順番に落として崩した人の負けになるシーソーと、白黒朱藍の石で4人まで遊べる五目並べ。CPU戦、1台での交代プレイ、リンクで集まる2〜4人のオンライン対戦がある。オンライン対戦でもらったコインで、重りの着せかえガチャ（R・SR・SSR、天井あり）が引ける。">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
 <meta name="description" content="友達とリンクで集まって遊べるミニゲーム集。">
 <meta name="apple-mobile-web-app-title" content="GAME CENTER">
 <link rel="icon" id="ico" type="image/png" href="icons/0.png">
 <link rel="apple-touch-icon" id="touch" href="icons/0.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&display=swap">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body class="neon">
-<div id="hub">
+<form id="lock" hidden>
+  <h1><span>GAME</span> <span>CENTER</span></h1>
+  <p>招待された人だけが遊べます。<br>招待リンクを開くか、合言葉を入れてください。</p>
+  <label>合言葉<input id="lkey" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="24"></label>
+  <p id="lerr" aria-live="polite"></p>
+  <button>入る</button>
+</form>
+<div id="hub" hidden>
   <canvas id="maze" aria-hidden="true"></canvas>
 
   <main id="home">
@@ -111,24 +120,25 @@
   </section>
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
-<script src="js/core.js?v=14"></script>
-<script src="js/icons.js?v=14"></script>
-<script src="js/skins.js?v=14"></script>
-<script src="js/gacha.js?v=14"></script>
-<script src="js/seesaw.js?v=14"></script>
-<script src="js/gomoku.js?v=14"></script>
-<script src="js/goban.js?v=14"></script>
-<script src="js/hub.js?v=14"></script>
-<script src="js/gacha-ui.js?v=14"></script>
-<script src="js/net.js?v=14"></script>
-<script src="js/p2p.js?v=14"></script>
-<script src="js/play-seesaw.js?v=14"></script>
-<script src="js/play-gomoku.js?v=14"></script>
-<script src="js/spy.js?v=14"></script>
-<script src="js/forest.js?v=14"></script>
-<script src="js/play-spy.js?v=14"></script>
-<script src="js/friends.js?v=14"></script>
-<script src="js/wallet.js?v=14"></script>
-<script src="js/main.js?v=14"></script>
+<script type="text/game" data-src="js/core.js?v=15"></script>
+<script type="text/game" data-src="js/icons.js?v=15"></script>
+<script type="text/game" data-src="js/skins.js?v=15"></script>
+<script type="text/game" data-src="js/gacha.js?v=15"></script>
+<script type="text/game" data-src="js/seesaw.js?v=15"></script>
+<script type="text/game" data-src="js/gomoku.js?v=15"></script>
+<script type="text/game" data-src="js/goban.js?v=15"></script>
+<script type="text/game" data-src="js/hub.js?v=15"></script>
+<script type="text/game" data-src="js/gacha-ui.js?v=15"></script>
+<script type="text/game" data-src="js/net.js?v=15"></script>
+<script type="text/game" data-src="js/p2p.js?v=15"></script>
+<script type="text/game" data-src="js/play-seesaw.js?v=15"></script>
+<script type="text/game" data-src="js/play-gomoku.js?v=15"></script>
+<script type="text/game" data-src="js/spy.js?v=15"></script>
+<script type="text/game" data-src="js/forest.js?v=15"></script>
+<script type="text/game" data-src="js/play-spy.js?v=15"></script>
+<script type="text/game" data-src="js/friends.js?v=15"></script>
+<script type="text/game" data-src="js/wallet.js?v=15"></script>
+<script type="text/game" data-src="js/main.js?v=15"></script>
+<script src="js/gate.js?v=15"></script>
 </body>
 </html>

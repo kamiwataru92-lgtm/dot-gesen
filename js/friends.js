@@ -66,7 +66,7 @@
     const t = Array.from(crypto.getRandomValues(new Uint8Array(24)), x => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'[x % 55]).join(''), b = F.writeBatch(db), old = my.token;
     b.set(inv(t), { uid: user.uid, name: my.name }); if (old) b.delete(inv(old)); b.set(mine(), { name: my.name, token: t }); await b.commit(); my.token = t;
   }
-  const link = () => location.origin + location.pathname + '?friend=' + my.token + '&openExternalBrowser=1';      // 後ろの印は、LINE に外のブラウザで開いてもらうため
+  const link = () => location.origin + location.pathname + '?friend=' + my.token + '&openExternalBrowser=1' + Gate.hash;      // 後ろの印は、LINE に外のブラウザで開いてもらうため
   // 受け取ったリンク
   async function lookup() {
     if (!token || invite || !my || !my.name) return; const t = token, d = await F.getDoc(inv(t)); if (t !== token) return;
@@ -134,7 +134,7 @@
         ul.append(li);
       });
       if (list.length) out.push(ul); else if (!invite) p('まだフレンドがいません。リンクを送って、友達に開いてもらいましょう。');
-      out.push(btn('フレンドリンクを送る', async b => {
+      if (!my.token) p('フレンドリンクを準備しています…'); else out.push(btn('フレンドリンクを送る', async b => {
         try { if (navigator.share) await navigator.share({ title: 'GAME CENTER', text: my.name + 'とフレンドになろう', url: link() }); else { await navigator.clipboard.writeText(link()); b.textContent = 'コピーしました'; } }
         catch (e) { if (e.name !== 'AbortError') { const i = mk('input'); i.readOnly = true; i.value = link(); b.after(i); i.select(); } }
       }));

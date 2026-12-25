@@ -10,7 +10,7 @@
   async function open(code, on, status) {
     const got = m => { if (m && typeof m === 'object') on(m); };
     if (test) {
-      const bc = new BroadcastChannel('dot-gesen-' + code); bc.onmessage = e => got(e.data); setTimeout(() => status(true));
+      const bc = new BroadcastChannel('dot-gesen-' + Gate.tag + code); bc.onmessage = e => got(e.data); setTimeout(() => status(true));
       return { send: m => bc.postMessage(m), close: () => bc.close() };
     }
     await load();
@@ -19,7 +19,7 @@
     const join = () => {
       if (dead) return; clearTimeout(timer);
       if (ch) client.removeChannel(ch);
-      const me = ch = client.channel('dot-gesen-' + code, { config: { broadcast: { self: false } } });
+      const me = ch = client.channel('dot-gesen-' + Gate.tag + code, { config: { broadcast: { self: false } } });
       me.on('broadcast', { event: 'm' }, e => { if (me === ch) got(e.payload); }).subscribe(st => {
         if (me !== ch || dead) return;
         up = st === 'SUBSCRIBED'; status(up);
