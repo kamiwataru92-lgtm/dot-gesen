@@ -22,7 +22,7 @@
   const FORM = { '5-47': 48 }, look = (s, k, n) => { const f = FORM[k + '-' + n]; return f && s.own[k + '-' + n] > 1 ? f : n; };
   const COST = 100, CEIL = 50, GIFT = 1000, WIN = 30, LOSE = 10, MIN = 6;
   const fresh = () => ({ v: 1, coin: 0, own: {}, eq: [0, 0, 0, 0, 0, 0], app: 0, miss: 0, gift: false, last: null });
-  // k=5 のアイコンは2種類に分かれる。ドット絵はアプリ用（ホーム画面とタブ）、写真・イラスト・シンボル・絵文字はプレイヤー用（名前の横）。0 の G は両方の基本
+  // k=5 のアイコンは2種類に分かれる。ドット絵はアプリ用（トップ画面・ホーム画面・タブ）、写真・イラスト・シンボル・絵文字はプレイヤー用（名前の横）。0 の G は両方の基本
   const canApp = n => Number.isInteger(n) && (n >= 0 && n < 17 && n !== 13 || n === 42 || n === 43);
   const int = (x, d = 0) => Number.isFinite(x) && x >= 0 ? Math.floor(x) : d;
   function fix(o) {      // 保存データが壊れていても遊べるように整える

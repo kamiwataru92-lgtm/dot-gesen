@@ -36,10 +36,10 @@
       const w = mk('section'), d = mk('div'), app = sec === 'app', k = app ? 5 : sec, on = app ? S.app : S.eq[k];
       [{ k, n: 0, name: BASE[k] }, ...G.PRIZES.filter(p => p.k === k && known(p) && (k !== 5 || G.canApp(p.n) === app))].forEach(p => {
         const has = p.n === 0 || !!S.own[p.id], b = card(p, { has, tap: true, n: G.look(S, k, p.n) }); b.disabled = !has; if (on === p.n) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
-        b.onclick = () => { load(); if (app) S.app = p.n; else S.eq[k] = p.n; save(); if (k === 5) Icons.apply(G.look(S, 5, S.eq[5]), S.app); SFX(660, .07, 990); redraw(); }; d.append(b);
+        b.onclick = () => { load(); if (app) S.app = p.n; else S.eq[k] = p.n; save(); if (k === 5) Icons.apply(S.app); SFX(660, .07, 990); redraw(); }; d.append(b);
       });
       w.append(mk('h3', '', app ? 'アプリアイコン' : k === 5 ? 'プレイヤーアイコン' : '重さ' + (k + 1) + 'の重り'));
-      if (k === 5) w.append(mk('p', '', app ? 'ホーム画面に追加したときのアイコンです。変えたあとに追加し直すと変わります。先にガチャの画面でログインして、コインと景品を保存してください。' : 'トップ画面と、オンライン対戦の名前の横に出ます。'));
+      if (k === 5) w.append(mk('p', '', app ? 'ゲームのトップ画面と、スマホのホーム画面に追加したときのアイコンです。ホーム画面のほうは、変えたあとに追加し直すと変わります。先にガチャの画面でログインして、コインと景品を保存してください。' : 'オンライン対戦で、名前の横に出ます。'));
       d.className = 'cards'; w.append(d); return w;
     }));
   }
@@ -133,13 +133,13 @@
     }
     thing(g, o.p.k, n, cx + sx, cy + 12.5 * z + Math.sin(t * 2.4) * 3, z); if (white) { g.globalAlpha = white; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
   }
-  Icons.apply(G.look(S, 5, S.eq[5]), S.app); addEventListener('dg-photo', () => { Icons.apply(G.look(S, 5, S.eq[5]), S.app); if (!run && !$('gacha').hidden && !$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } });
+  Icons.apply(S.app); addEventListener('dg-photo', () => { Icons.apply(S.app); if (!run && !$('gacha').hidden && !$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } });
   window.GachaUI = {
     open, book: () => { open(); book(); }, coins, eq: () => S.eq.slice(0, 5), icon: () => G.look(S, 5, S.eq[5]),
     reward: (game, lost, drops) => { load(); const c = G.reward(S, game, lost, drops); save(); coins(); return c; },
     data: () => { load(); return G.fix(S); },
     // アカウントと合わせた中身を入れる（演出の途中なら、画面は終わってから変わる）
-    put(o) { S = G.fix(o); keep(); coins(); Icons.apply(G.look(S, 5, S.eq[5]), S.app); if ($('gacha').hidden || run) return; if (!$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } else top(); },
+    put(o) { S = G.fix(o); keep(); coins(); Icons.apply(S.app); if ($('gacha').hidden || run) return; if (!$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } else top(); },
     frame: t => { if (run) stage(t); else if (!$('gTop').hidden) banner(t); }
   };
 })();
