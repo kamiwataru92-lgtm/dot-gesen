@@ -24,8 +24,8 @@
     HIDE,
     [DRAGON, '#3a0610', '#ff5a3c', { Y: '#ffd23f', G: '#2a2438', L: '#5b4f78', R: '#ff3b2e', K: '#fff', W: '#fff' }, null, '#ff9a3d'], [DIA, '#0c2b52', '#8ff4ff', { X: '#5fdcff', W: '#e8fdff', S: '#2c93d6', K: '#bff6ff' }, null, '#fff'],
     [COSMO, '#05030f', '#fff', { X: (x, y) => ['#ff6bd6', '#e05cf0', '#b45cff', '#8a5cff', '#6a6cff', '#4a8cff', '#2eb4ff', '#2ed6ff', '#2ee6e0', '#3df0b8', '#5cf59a', '#8cff8a'][y], W: '#fff', R: '#ffe14a', K: '#12083a' }, null, '#ffe14a'],
-    HIDE, HIDE
-  ], PHOTOS = [13, 17, 18];
+    HIDE, HIDE, HIDE
+  ], PHOTOS = [13, 17, 18, 19];
   // 16×16の色の並び
   function pixels(n) {
     const [art, bg, rim, pal, shadow, star] = ICONS[n] || ICONS[0], p = Array(256).fill(bg), h = art.length, w = art[0].length, ox = (16 - w) >> 1, oy = (16 - h) >> 1;
