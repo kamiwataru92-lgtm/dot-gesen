@@ -7,7 +7,9 @@
   // ほかのタブで増減したら合わせる
   const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = G.fix(JSON.parse(o)); } catch { /* 今の値のまま */ } };
   const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = S.coin.toLocaleString('ja-JP'); });
-  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff' }, top2 = r => r === 'SSR' || r === 'UR';
+  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff', EPIC: '#ff5a3c', LEGENDARY: '#8ff4ff', MYTHIC: '#fff' }, top2 = r => G.TOP.includes(r);
+  // UR より上の演出：[光の色, ふるえる長さ, 音の数, 紙ふぶき]
+  const FX = { UR: [['#fff', '#ffe14a'], 1.9, 16, 70], EPIC: [['#ff5a3c', '#ffd23f'], 2.3, 19, 90], LEGENDARY: [['#8ff4ff', '#4a7dff'], 2.7, 23, 120], MYTHIC: [['#ff3d9a', '#ffe14a', '#2ee6ff', '#5cf59a', '#c77bff'], 3.6, 31, 180] };
   const hue = (t, i = 0) => `hsl(${(t * 90 + i * 40) % 360} 95% 62%)`;
 
   function top() {
@@ -36,8 +38,8 @@
   }
   $('toBook').onclick = book; $('bookBack').onclick = open;
   $('toRate').onclick = () => $('rate').showModal();
-  Object.entries(G.RATE).forEach(([r, x]) => { const n = G.PRIZES.filter(p => p.r === r).length, p = mk('p'); p.append(mk('b', '', `${r}（${n}種）`), mk('span', '', `${x}%　1種あたり ${+(x / n).toFixed(2)}%`)); $('rateT').append(p); });
-  $('rateT').append(mk('small', '', `10回引くと、SR以上が必ず1つ出ます。SSR以上が出ないまま${G.CEIL}回目になると、必ずSSR以上が出ます。URは写真のキャラで、種類が増えても合計${G.RATE.UR}%のままです。かぶったときは、R ${G.BACK.R}枚・SR ${G.BACK.SR}枚・SSR ${G.BACK.SSR}枚・UR ${G.BACK.UR}枚のコインが戻ります。`));
+  Object.entries(G.RATE).forEach(([r, x]) => { const n = G.PRIZES.filter(p => p.r === r).length, p = mk('p'); p.append(mk('b', '', `${r}（${n}種）`), mk('span', '', `${x}%　1種 ${+(x / n).toFixed(2)}%`)); $('rateT').append(p); });
+  $('rateT').append(mk('small', '', `10回引くと、SR以上が必ず1つ出ます。SSR以上が出ないまま${G.CEIL}回目になると、必ずSSR以上が出ます。種類が増えても、レア度ごとの合計は変わりません。かぶったときは、${Object.entries(G.BACK).map(([r, c]) => r + ' ' + c + '枚').join('・')}のコインが戻ります。`));
 
   // ---- 引く ----
   let run = null;       // { list, i, t0, phase: drop | shake | show }
@@ -48,11 +50,11 @@
     if (calm.matches) return result();
     list.forEach((_, i) => SFX(300 + i * 30, .1, 120, 'square', .45 + i * .07));
   }
-  function shake() { run.phase = 'shake'; run.t0 = now(); $('cap1').replaceChildren(); const r = run.list[run.i].p.r; if (top2(r)) for (let i = 0; i < (r === 'UR' ? 16 : 9); i++) SFX(400 + i * 110, .1, 500 + i * 110, 'square', i * .1); else SFX(300, .2, 600); }
+  function shake() { run.phase = 'shake'; run.t0 = now(); $('cap1').replaceChildren(); const r = run.list[run.i].p.r; if (top2(r)) for (let i = 0; i < (FX[r] ? FX[r][2] : 9); i++) SFX(400 + i * 110, .1, 500 + i * 110, 'square', i * .1); else SFX(300, .2, 600); }
   function show() {
     run.phase = 'show'; run.t0 = now(); const o = run.list[run.i], r = o.p.r;
     $('cap1').replaceChildren(mk('b', r, r), mk('strong', '', o.p.name), mk('span', o.isNew ? '' : 'dup', o.isNew ? 'NEW' : 'かぶり　コイン +' + o.back));
-    (r === 'UR' ? [784, 988, 1175, 1568, 1976, 2349] : r === 'SSR' ? [784, 988, 1175, 1568] : r === 'SR' ? [784, 1046] : [784]).forEach((f, i) => SFX(f, .22, f, 'square', i * .1));
+    (FX[r] ? [784, 988, 1175, 1568, 1976, 2349] : r === 'SSR' ? [784, 988, 1175, 1568] : r === 'SR' ? [784, 1046] : [784]).forEach((f, i) => SFX(f, .22, f, 'square', i * .1));
   }
   function next() { if (!run || run.phase === 'end') return; if (run.phase === 'drop') return shake(); if (run.phase === 'shake') return show(); if (now() - run.t0 < .25) return; if (++run.i >= run.list.length) return result(); shake(); }
   function result() {
@@ -76,7 +78,7 @@
     g.save(); g.translate(x, y); g.rotate(rot);
     g.fillStyle = '#e9f6ff3d'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = '#ffffff40'; g.beginPath(); g.arc(0, 0, r * .5, 0, 7); g.fill();
     g.save(); g.beginPath(); g.arc(0, 0, r, -.12, Math.PI + .12); g.closePath(); g.clip();
-    if (top2(rare)) for (let i = 0; i < 7; i++) { g.fillStyle = rare === 'UR' ? i % 2 ? '#ffe14a' : '#fff' : `hsl(${i * 51} 90% 62%)`; g.fillRect(-r + i * r * 2 / 7, -r, r * 2 / 7 + 1, r * 2); } else { g.fillStyle = RC[rare]; g.fillRect(-r, -r, r * 2, r * 2); g.fillStyle = '#ffffff38'; g.fillRect(-r, -r, r * .7, r * 2); }
+    if (top2(rare)) for (let i = 0; i < 7; i++) { g.fillStyle = FX[rare] ? FX[rare][0][i % FX[rare][0].length] : `hsl(${i * 51} 90% 62%)`; g.fillRect(-r + i * r * 2 / 7, -r, r * 2 / 7 + 1, r * 2); } else { g.fillStyle = RC[rare]; g.fillRect(-r, -r, r * 2, r * 2); g.fillStyle = '#ffffff38'; g.fillRect(-r, -r, r * .7, r * 2); }
     g.restore(); g.strokeStyle = '#ffffffd0'; g.lineWidth = Math.max(1.5, r * .05); g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke();
     g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, r * .1); g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, r * .74, Math.PI * 1.12, Math.PI * 1.36); g.stroke(); g.restore();
   }
@@ -103,15 +105,15 @@
       run.list.forEach((o, i) => { const p = Math.min(1, Math.max(0, e - i * .07) / .9), x = cx + (i % cols - (cols - 1) / 2) * R * 2.6, y = h * .45 + Math.floor(i / cols) * R * 2.8 - (n > 1 ? R : 0); if (p > .5) { g.globalAlpha = .35; g.fillStyle = col(o.p.r); g.beginPath(); g.arc(x, y, R * (1.35 + Math.sin(t * 6 + i) * .1), 0, 7); g.fill(); g.globalAlpha = 1; } capsule(g, x, -R + (y + R) * bounce(p), R, o.p.r, (1 - p) * 5); });
       if (e > 1.9 + n * .07) shake(); return;
     }
-    const o = run.list[run.i], r = o.p.r, len = r === 'UR' ? 1.9 : r === 'SSR' ? 1.15 : .5;
+    const o = run.list[run.i], r = o.p.r, len = FX[r] ? FX[r][1] : r === 'SSR' ? 1.15 : .5;
     if (run.phase === 'shake') {
-      const p = Math.min(1, e / len), q = p * (top2(r) ? 9 : 5); g.globalAlpha = p * .8; rays(g, cx, cy, w + h, 12, t * .8, r === 'UR' ? i => i % 2 ? '#07041a' : i % 4 ? '#ffe14a' : '#fff' : r === 'SSR' ? i => i % 2 ? '#07041a' : hue(t, i) : RC[r] + '66'); g.globalAlpha = 1;
+      const p = Math.min(1, e / len), q = p * (top2(r) ? 9 : 5); g.globalAlpha = p * .8; rays(g, cx, cy, w + h, 12, t * .8, FX[r] ? i => i % 2 ? '#07041a' : FX[r][0][(i >> 1) % FX[r][0].length] : r === 'SSR' ? i => i % 2 ? '#07041a' : hue(t, i) : RC[r] + '66'); g.globalAlpha = 1;
       capsule(g, cx + Math.sin(t * 60) * q, cy, u / 5 * (1 + p * .12), r, Math.sin(t * 45) * .12 * p); if (p === 1) show(); return;
     }
-    rays(g, cx, cy, w + h, 14, t * .25, r === 'UR' ? i => i % 2 ? '#1a1030' : hue(t, i) : r === 'SSR' ? i => `hsl(${(i * 26 + t * 60) % 360} 85% 58%)` : r === 'SR' ? '#5a4200' : '#0d3f5c');
+    rays(g, cx, cy, w + h, 14, t * .25, FX[r] ? i => i % 2 ? '#1a1030' : r === 'UR' || r === 'MYTHIC' ? hue(t, i) : FX[r][0][(i >> 1) % 2] : r === 'SSR' ? i => `hsl(${(i * 26 + t * 60) % 360} 85% 58%)` : r === 'SR' ? '#5a4200' : '#0d3f5c');
     g.fillStyle = '#3a3190'; g.strokeStyle = top2(r) ? hue(t) : RC[r]; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy, u * .3, 0, 7); g.fill(); g.stroke();
     const p = Math.min(1, e / .35), z = u / 62 * (p < 1 ? 1.25 * p * (2 - p) : 1 + .25 * Math.max(0, 1 - (e - .35) * 6));
-    if (r !== 'R') for (let i = 0; i < (r === 'UR' ? 70 : r === 'SSR' ? 40 : 16); i++) { const a = i * 2.4, d = u * (.2 + Math.min(1, e * 1.3) * (.2 + i % 5 * .09)), y = cy + Math.sin(a) * d + e * e * 26; g.save(); g.translate(cx + Math.cos(a) * d, y); g.rotate(e * 5 + i); g.fillStyle = top2(r) ? hue(t, i) : '#ffd23f'; g.fillRect(-5, -3, 10, 6); g.restore(); }
+    if (r !== 'R') for (let i = 0; i < (FX[r] ? FX[r][3] : r === 'SSR' ? 40 : 16); i++) { const a = i * 2.4, d = u * (.2 + Math.min(1, e * 1.3) * (.2 + i % 5 * .09)), y = cy + Math.sin(a) * d + e * e * 26; g.save(); g.translate(cx + Math.cos(a) * d, y); g.rotate(e * 5 + i); g.fillStyle = top2(r) ? hue(t, i) : '#ffd23f'; g.fillRect(-5, -3, 10, 6); g.restore(); }
     thing(g, o.p.k, o.p.n, cx, cy + 12.5 * z + Math.sin(t * 2.4) * 3, z); if (e < .3) { g.globalAlpha = 1 - e / .3; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
   }
   Icons.apply(S.eq[5]); addEventListener('dg-photo', () => { Icons.apply(S.eq[5]); if (!run && !$('gacha').hidden && !$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } });

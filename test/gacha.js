@@ -5,8 +5,8 @@ for (let i = 0; i < 3000; i++) { s = G.fresh(); s.coin = 1000; const o = G.pull(
 // 天井：SSRを引けない乱数でも50回目に出る
 s = G.fresh(); let n = 0, r; do { s.coin = 100; r = G.pull(s, 1, () => .99)[0].p.r; n++; } while (r !== 'SSR'); assert.equal(n, 50); assert.equal(s.miss, 0);
 // 単発の確率（天井の影響を除く）
-const c = { R: 0, SR: 0, SSR: 0, UR: 0 }; for (let i = 0; i < 200000; i++) { s = G.fresh(); s.coin = 100; c[G.pull(s, 1)[0].p.r]++; }
-assert(Math.abs(c.UR / 2000 - 1) < .12 && c.UR && Object.values(G.RATE).reduce((a, b) => a + b) === 100); assert(Math.abs(c.SSR / 2000 - 3) < .2 && Math.abs(c.SR / 2000 - 17) < .4); console.log('確率', c);
+const c = { R: 0, SR: 0, SSR: 0, UR: 0, EPIC: 0, LEGENDARY: 0, MYTHIC: 0 }; for (let i = 0; i < 200000; i++) { s = G.fresh(); s.coin = 100; c[G.pull(s, 1)[0].p.r]++; }
+assert(Math.abs(c.UR / 2000 - 1) < .12 && c.UR && Math.abs(Object.values(G.RATE).reduce((a, b) => a + b) - 100) < 1e-9); assert(Math.abs(c.SSR / 2000 - 3) < .2 && Math.abs(c.SR / 2000 - 17) < .4); console.log('確率', c);
 // 報酬は1試合に1回
 s = G.fresh(); assert.equal(G.reward(s, 'a', false, 9), 30); assert.equal(G.reward(s, 'a', false, 9), null); assert.equal(G.reward(s, 'b', true, 9), 10); assert.equal(G.reward(s, 'c', false, 3), 0); assert.equal(s.coin, 40);
 // 壊れた保存データ
@@ -25,4 +25,6 @@ assert.deepEqual(G.fix({ own: { '5-99': 2, zz: 1 }, eq: [0, 0, 0, 0, 0, 99] }), 
 const I = require('../js/icons.js'); assert.deepEqual(G.PRIZES.filter(p => p.k === 5).map(p => p.n), Array.from({ length: I.COUNT - 1 }, (_, i) => i + 1));
 for (let i = 0; i < I.COUNT; i++) { assert(I.pixels(i).every(c => /^#[0-9a-f]{3,6}$/.test(c)), i); assert(require('fs').statSync(__dirname + '/../icons/' + i + '.png').size > 200); }
 console.log('OK');
-s = G.fresh(); s.coin = 100; s.miss = 20; assert.equal(G.pull(s, 1, () => 0)[0].p.r, 'UR'); assert.equal(s.miss, 0);      // UR でも天井の数え直し
+s = G.fresh(); s.coin = 100; s.miss = 20; assert.equal(G.pull(s, 1, () => .01)[0].p.r, 'UR'); assert.equal(s.miss, 0);      // UR でも天井の数え直し
+// 境目ちょうどの前後で、レア度が正しく切りかわる。どのレア度にも景品がある
+for (const [x, r] of [[0, 'MYTHIC'], [.0004, 'MYTHIC'], [.0006, 'LEGENDARY'], [.0014, 'LEGENDARY'], [.0016, 'EPIC'], [.0064, 'EPIC'], [.0066, 'UR'], [.0164, 'UR'], [.0166, 'SSR'], [.0464, 'SSR'], [.0466, 'SR'], [.2164, 'SR'], [.2166, 'R'], [.99999, 'R']]) { s = G.fresh(); s.coin = 100; assert.equal(G.pull(s, 1, () => x)[0].p.r, r); s = G.fresh(); s.coin = 100; s.miss = 49; assert.equal(G.pull(s, 1, () => x)[0].p.r, G.TOP.includes(r) ? r : 'SSR'); }

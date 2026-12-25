@@ -9,6 +9,9 @@
   const CAT = ['WW........WW', 'WPW......WPW', 'WPWWWWWWWWPW', 'WWWWWWOOWWWW', 'WWWWWWOOOWWW', 'WWKWWWWWWKWW', 'WWKWWWWWWKWW', 'WPWWWPPWWWPW', 'WWWWKWWKWWWW', '.WWWWKKWWWW.', '..SSSSSSSS..'];
   const CROWN = ['.....RR.....', 'B....YY....B', 'Y...YYYY...Y', 'YY..YYYY..YY', 'YYYYYWWYYYYY', 'YYYYWYYYYYYY', 'YYYYYYYYYYYY', 'YRYYBYYBYYRY', 'YYYYYYYYYYYY', 'SSSSSSSSSSSS'];
   const Q = ['..XXXXXX..', '.XXXXXXXX.', 'XXX....XXX', 'XX......XX', '.......XXX', '.....XXXX.', '....XXX...', '....XX....', '..........', '....XX....', '....XX....'];
+  const DRAGON = ['Y..........Y', 'YY..GGGG..YY', '.YYGGGGGGYY.', '..GGGLLGGG..', '.GGGGLLGGGG.', 'GGRRGGGGRRGG', 'GGKRGGGGRKGG', '.GGGGLLGGGG.', '..GLLLLLLG..', '..GLKLLKLG..', '...WLWWLW...', '....LLLL....'];
+  const DIA = ['..XXXXXXXX..', '.XWWXWWXXSX.', 'XWWXWWWWXXSX', 'KKKKKKKKKKKK', '.XWWXWWXXSX.', '..XWWXWXSX..', '...XWXWSX...', '....XWSX....', '.....XX.....'];
+  const COSMO = ['....XXXX...R', '..XXXXXXXXRR', '.XWWXXXXXRR.', '.XWXXXXXRRX.', 'XXKXXXXKRXXX', 'XXKXXXRKXXXX', 'XXXXXRRXXXXX', 'XXXXRRXXXXXX', '.XXRRKKXXXX.', '.RRRXXXXXXX.', 'RRXXXXXXXX..', 'R...XXXX....'];
   const RB = ['#ff4f6d', '#ff4f6d', '#ff9a3d', '#ff9a3d', '#ffe14a', '#5ce07a', '#5ce07a', '#2ee6ff', '#6a8cff', '#c77bff'];
   // [絵, 背景, ふち, 色, 影の色, きらきら]
   const g = (c, sh, bg = '#0b0820', rim = c) => [G, bg, rim, { X: c }, sh];
@@ -17,7 +20,9 @@
     [HEART, '#ffd9e6', '#ff8fb4', { X: '#ff4f79', W: '#fff', S: '#c92a55' }], [COIN, '#23457a', '#4aa8f0', { X: '#ffd23f', W: '#fff6c9', O: '#d98c00', S: '#b87400' }], [DICE, '#1f8f7d', '#6fe0cc', { W: '#fff', K: '#24304a', R: '#ff4f5e', S: '#b9c6cc' }],
     [PAD, '#5a3fc0', '#a58bff', { W: '#f4f1ff', K: '#2a2050', R: '#ff4f79', Y: '#ffc928', B: '#4aa8f0', G: '#5cc46a', S: '#b7abdf' }], [CHICK, '#8fdcf5', '#fff', { Y: '#ffd84a', K: '#24304a', O: '#f28a2e', P: '#ff9d8a', S: '#e8b020' }], [CAT, '#ff9fbc', '#fff', { W: '#fff', K: '#3a3048', P: '#ff8ba6', O: '#f0a04c', S: '#d9cfe0' }],
     [G, '#a3101f', '#ffd23f', { X: '#ffd23f' }, '#5c0610', '#fff6c9'], [G, '#0b0820', '#fff', { X: (x, y) => RB[y] }, '#3a2f6b', '#fff'], [CROWN, '#4a1d8a', '#ffd23f', { Y: '#ffd23f', W: '#fff6c9', R: '#ff4f6d', B: '#2ee6ff', S: '#d98c00' }, null, '#fff'],
-    [Q, '#14104a', '#ff3d9a', { X: '#ffe14a' }, '#a3105a', '#fff']      // 写真のアイコン。写真を開けるまでの絵
+    [Q, '#14104a', '#ff3d9a', { X: '#ffe14a' }, '#a3105a', '#fff'],      // 写真のアイコン。写真を開けるまでの絵
+    [DRAGON, '#3a0610', '#ff5a3c', { Y: '#ffd23f', G: '#2a2438', L: '#5b4f78', R: '#ff3b2e', K: '#fff', W: '#fff' }, null, '#ff9a3d'], [DIA, '#0c2b52', '#8ff4ff', { X: '#5fdcff', W: '#e8fdff', S: '#2c93d6', K: '#bff6ff' }, null, '#fff'],
+    [COSMO, '#05030f', '#fff', { X: (x, y) => ['#ff6bd6', '#e05cf0', '#b45cff', '#8a5cff', '#6a6cff', '#4a8cff', '#2eb4ff', '#2ed6ff', '#2ee6e0', '#3df0b8', '#5cf59a', '#8cff8a'][y], W: '#fff', R: '#ffe14a', K: '#12083a' }, null, '#ffe14a']
   ], PHOTO = 13;
   // 16×16の色の並び
   function pixels(n) {
