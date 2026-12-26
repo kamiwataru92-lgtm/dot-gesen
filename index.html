@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="GAME CENTER">
 <link rel="icon" id="ico" type="image/png" href="icons/0.png">
 <link rel="apple-touch-icon" id="touch" href="icons/0.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&family=Dela+Gothic+One&display=swap">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&family=Dela+Gothic+One&family=Potta+One&display=swap">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body class="neon">
 <form id="lock" hidden>
@@ -43,10 +43,13 @@
 
   <main id="list" hidden>
     <h2 lang="en">SELECT GAME</h2>
-    <button type="button" class="card seesaw" id="goSeesaw"><canvas id="pv" aria-hidden="true"></canvas><b>シーソー</b><small>崩したら脱落　1〜4人</small></button>
-    <button type="button" class="card gomoku" id="goGomoku"><i aria-hidden="true"></i><b>五目並べ</b><small>先に並べたら勝ち　1〜4人</small></button>
-    <button type="button" class="card spy" id="goSpy"><canvas id="pvSpy" width="560" height="300" aria-hidden="true"></canvas><b>どうぶつスパイ</b><small>紛れて、見つけて、撃て　1〜4人</small></button>
-    <button type="button" class="card duel" id="goDuel"><canvas id="pvDuel" width="560" height="300" aria-hidden="true"></canvas><b>荒野の決闘</b><small>よけて、撃て　1対1</small></button>
+    <div id="games">
+      <button type="button" class="card seesaw" id="goSeesaw"><canvas id="pv" aria-hidden="true"></canvas><b>シーソー</b><small>崩したら脱落</small><em>1〜4人</em></button>
+      <button type="button" class="card gomoku" id="goGomoku"><i aria-hidden="true"></i><b>五目並べ</b><small>先に並べたら勝ち</small><em>1〜4人</em></button>
+      <button type="button" class="card spy" id="goSpy"><canvas id="pvSpy" width="560" height="300" aria-hidden="true"></canvas><b>どうぶつスパイ</b><small>紛れて、撃て</small><em>1〜4人</em></button>
+      <button type="button" class="card duel" id="goDuel"><canvas id="pvDuel" width="560" height="300" aria-hidden="true"></canvas><b>荒野の決闘</b><small>よけて、撃て</small><em>1対1</em></button>
+      <button type="button" class="card tank" id="goTank"><canvas id="pvTank" width="560" height="560" aria-hidden="true"></canvas><b>ダンボール戦車</b><small>最後の1台になれ</small><em>1〜8人</em></button>
+    </div>
     <button type="button" class="back" data-go="home">もどる</button>
   </main>
 </div>
@@ -131,32 +134,49 @@
       <li>パソコンでは、左右の矢印キーで走り、スペースキーで撃ち、下の矢印キーで盾を構えます。</li>
     </ul>
   </section>
+  <section data-how="tank">
+    <h2>ダンボール戦車</h2>
+    <p>ダンボールの迷路で撃ち合います。3回当たると脱落で、最後の1台になれば勝ちです。</p>
+    <ul>
+      <li>画面の左側を指で押して動かすと、その向きに走ります。</li>
+      <li>右側を指で押して動かすと狙いの線が出ます。指をはなすと撃ちます。真ん中に戻してからはなすと、撃ちません。</li>
+      <li>右側をポンと押すと、見えているいちばん近い敵を撃ちます。</li>
+      <li>弾は壁で1回だけはね返ります。はね返った弾は、自分にも当たります。</li>
+      <li>弾は3発までで、約1秒に1発ずつ戻ります。</li>
+      <li>ピンクの円は少しずつ縮みます。外に3秒いるたびに、1回当たったのと同じになります。次の円は、白い点線です。</li>
+      <li>右上の地図には、自分と、撃ったばかりの敵が出ます。</li>
+      <li>パソコンでは、WASDか矢印キーで走り、マウスで狙ってクリックで撃ちます。</li>
+    </ul>
+  </section>
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
 <dialog id="adm"><form id="admF"><h2>管理者</h2><label for="admK">パスワード</label><input id="admK" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"><p id="admE" aria-live="polite"></p><button class="key">入る</button><button type="button" class="key" id="admX">やめる</button></form></dialog>
-<script type="text/game" data-src="js/core.js?v=20"></script>
-<script type="text/game" data-src="js/icons.js?v=20"></script>
-<script type="text/game" data-src="js/skins.js?v=20"></script>
-<script type="text/game" data-src="js/gacha.js?v=20"></script>
-<script type="text/game" data-src="js/seesaw.js?v=20"></script>
-<script type="text/game" data-src="js/gomoku.js?v=20"></script>
-<script type="text/game" data-src="js/goban.js?v=20"></script>
-<script type="text/game" data-src="js/hub.js?v=20"></script>
-<script type="text/game" data-src="js/admin.js?v=20"></script>
-<script type="text/game" data-src="js/gacha-ui.js?v=20"></script>
-<script type="text/game" data-src="js/net.js?v=20"></script>
-<script type="text/game" data-src="js/p2p.js?v=20"></script>
-<script type="text/game" data-src="js/play-seesaw.js?v=20"></script>
-<script type="text/game" data-src="js/play-gomoku.js?v=20"></script>
-<script type="text/game" data-src="js/spy.js?v=20"></script>
-<script type="text/game" data-src="js/forest.js?v=20"></script>
-<script type="text/game" data-src="js/play-spy.js?v=20"></script>
-<script type="text/game" data-src="js/duel.js?v=20"></script>
-<script type="text/game" data-src="js/desert.js?v=20"></script>
-<script type="text/game" data-src="js/play-duel.js?v=20"></script>
-<script type="text/game" data-src="js/friends.js?v=20"></script>
-<script type="text/game" data-src="js/wallet.js?v=20"></script>
-<script type="text/game" data-src="js/main.js?v=20"></script>
-<script src="js/gate.js?v=20"></script>
+<script type="text/game" data-src="js/core.js?v=21"></script>
+<script type="text/game" data-src="js/icons.js?v=21"></script>
+<script type="text/game" data-src="js/skins.js?v=21"></script>
+<script type="text/game" data-src="js/gacha.js?v=21"></script>
+<script type="text/game" data-src="js/seesaw.js?v=21"></script>
+<script type="text/game" data-src="js/gomoku.js?v=21"></script>
+<script type="text/game" data-src="js/goban.js?v=21"></script>
+<script type="text/game" data-src="js/hub.js?v=21"></script>
+<script type="text/game" data-src="js/admin.js?v=21"></script>
+<script type="text/game" data-src="js/gacha-ui.js?v=21"></script>
+<script type="text/game" data-src="js/net.js?v=21"></script>
+<script type="text/game" data-src="js/p2p.js?v=21"></script>
+<script type="text/game" data-src="js/play-seesaw.js?v=21"></script>
+<script type="text/game" data-src="js/play-gomoku.js?v=21"></script>
+<script type="text/game" data-src="js/spy.js?v=21"></script>
+<script type="text/game" data-src="js/forest.js?v=21"></script>
+<script type="text/game" data-src="js/play-spy.js?v=21"></script>
+<script type="text/game" data-src="js/duel.js?v=21"></script>
+<script type="text/game" data-src="js/desert.js?v=21"></script>
+<script type="text/game" data-src="js/play-duel.js?v=21"></script>
+<script type="text/game" data-src="js/tank.js?v=21"></script>
+<script type="text/game" data-src="js/carton.js?v=21"></script>
+<script type="text/game" data-src="js/play-tank.js?v=21"></script>
+<script type="text/game" data-src="js/friends.js?v=21"></script>
+<script type="text/game" data-src="js/wallet.js?v=21"></script>
+<script type="text/game" data-src="js/main.js?v=21"></script>
+<script src="js/gate.js?v=21"></script>
 </body>
 </html>
