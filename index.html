@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GAME CENTER</title>
-<meta name="claude:search" content="黒い画面にネオンが光るレトロなゲームセンター。GAME CENTERのロゴからPLAYでゲーム一覧、ガチャガチャの画面へ進む。ゲームは、重りを順番に落として崩した人の負けになるシーソーと、白黒朱藍の石で4人まで遊べる五目並べ。CPU戦、1台での交代プレイ、リンクで集まる2〜4人のオンライン対戦がある。オンライン対戦でもらったコインで、重りの着せかえガチャ（R・SR・SSR、天井あり）が引ける。">
+<meta name="claude:search" content="黒い画面にネオンが光るレトロなゲームセンター。GAME CENTERのロゴからPLAYでゲーム一覧、ガチャガチャの画面へ進む。ゲームは、重りを順番に落として崩した人の負けになるシーソー、白黒朱藍の石で4人まで遊べる五目並べ、動物に紛れるどうぶつスパイ、1対1で撃ち合う荒野の決闘。CPU戦、1台での交代プレイ、リンクで集まる2〜4人のオンライン対戦がある。オンライン対戦でもらったコインで、重りの着せかえガチャ（R・SR・SSR、天井あり）が引ける。">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="友達とリンクで集まって遊べるミニゲーム集。">
 <meta name="apple-mobile-web-app-title" content="GAME CENTER">
 <link rel="icon" id="ico" type="image/png" href="icons/0.png">
 <link rel="apple-touch-icon" id="touch" href="icons/0.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&display=swap">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&family=Dela+Gothic+One&display=swap">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body class="neon">
 <form id="lock" hidden>
@@ -46,6 +46,7 @@
     <button type="button" class="card seesaw" id="goSeesaw"><canvas id="pv" aria-hidden="true"></canvas><b>シーソー</b><small>崩したら脱落　1〜4人</small></button>
     <button type="button" class="card gomoku" id="goGomoku"><i aria-hidden="true"></i><b>五目並べ</b><small>先に並べたら勝ち　1〜4人</small></button>
     <button type="button" class="card spy" id="goSpy"><canvas id="pvSpy" width="560" height="300" aria-hidden="true"></canvas><b>どうぶつスパイ</b><small>紛れて、見つけて、撃て　1〜4人</small></button>
+    <button type="button" class="card duel" id="goDuel"><canvas id="pvDuel" width="560" height="300" aria-hidden="true"></canvas><b>荒野の決闘</b><small>よけて、撃て　1対1</small></button>
     <button type="button" class="back" data-go="home">もどる</button>
   </main>
 </div>
@@ -117,29 +118,45 @@
       <li>パソコンでは、矢印キーで歩き、スペースキーで撃ちます。</li>
     </ul>
   </section>
+  <section data-how="duel">
+    <h2>荒野の決闘</h2>
+    <p>手前が自分、奥が相手です。先に3回当てた人の勝ちです。</p>
+    <ul>
+      <li>画面の左側に指を置いて、左右に動かすとその向きに走ります。</li>
+      <li>弾はまっすぐ飛びます。地面に赤い丸が出たら、そこに弾が来ます。横に走ってよけましょう。</li>
+      <li>「撃つ」で自分の正面に撃ちます。弾は5発までで、約1秒に1発ずつ戻ります。</li>
+      <li>「盾」を押している間は弾を防げます。足が遅くなり、撃てません。使いすぎると割れて、3秒使えません。</li>
+      <li>当てられたあとの少しの間は、続けて当たりません。</li>
+      <li>90秒で決まらなければ、残りの体力が多い人の勝ちです。</li>
+      <li>パソコンでは、左右の矢印キーで走り、スペースキーで撃ち、下の矢印キーで盾を構えます。</li>
+    </ul>
+  </section>
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
 <dialog id="adm"><form id="admF"><h2>管理者</h2><label for="admK">パスワード</label><input id="admK" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"><p id="admE" aria-live="polite"></p><button class="key">入る</button><button type="button" class="key" id="admX">やめる</button></form></dialog>
-<script type="text/game" data-src="js/core.js?v=19"></script>
-<script type="text/game" data-src="js/icons.js?v=19"></script>
-<script type="text/game" data-src="js/skins.js?v=19"></script>
-<script type="text/game" data-src="js/gacha.js?v=19"></script>
-<script type="text/game" data-src="js/seesaw.js?v=19"></script>
-<script type="text/game" data-src="js/gomoku.js?v=19"></script>
-<script type="text/game" data-src="js/goban.js?v=19"></script>
-<script type="text/game" data-src="js/hub.js?v=19"></script>
-<script type="text/game" data-src="js/admin.js?v=19"></script>
-<script type="text/game" data-src="js/gacha-ui.js?v=19"></script>
-<script type="text/game" data-src="js/net.js?v=19"></script>
-<script type="text/game" data-src="js/p2p.js?v=19"></script>
-<script type="text/game" data-src="js/play-seesaw.js?v=19"></script>
-<script type="text/game" data-src="js/play-gomoku.js?v=19"></script>
-<script type="text/game" data-src="js/spy.js?v=19"></script>
-<script type="text/game" data-src="js/forest.js?v=19"></script>
-<script type="text/game" data-src="js/play-spy.js?v=19"></script>
-<script type="text/game" data-src="js/friends.js?v=19"></script>
-<script type="text/game" data-src="js/wallet.js?v=19"></script>
-<script type="text/game" data-src="js/main.js?v=19"></script>
-<script src="js/gate.js?v=19"></script>
+<script type="text/game" data-src="js/core.js?v=20"></script>
+<script type="text/game" data-src="js/icons.js?v=20"></script>
+<script type="text/game" data-src="js/skins.js?v=20"></script>
+<script type="text/game" data-src="js/gacha.js?v=20"></script>
+<script type="text/game" data-src="js/seesaw.js?v=20"></script>
+<script type="text/game" data-src="js/gomoku.js?v=20"></script>
+<script type="text/game" data-src="js/goban.js?v=20"></script>
+<script type="text/game" data-src="js/hub.js?v=20"></script>
+<script type="text/game" data-src="js/admin.js?v=20"></script>
+<script type="text/game" data-src="js/gacha-ui.js?v=20"></script>
+<script type="text/game" data-src="js/net.js?v=20"></script>
+<script type="text/game" data-src="js/p2p.js?v=20"></script>
+<script type="text/game" data-src="js/play-seesaw.js?v=20"></script>
+<script type="text/game" data-src="js/play-gomoku.js?v=20"></script>
+<script type="text/game" data-src="js/spy.js?v=20"></script>
+<script type="text/game" data-src="js/forest.js?v=20"></script>
+<script type="text/game" data-src="js/play-spy.js?v=20"></script>
+<script type="text/game" data-src="js/duel.js?v=20"></script>
+<script type="text/game" data-src="js/desert.js?v=20"></script>
+<script type="text/game" data-src="js/play-duel.js?v=20"></script>
+<script type="text/game" data-src="js/friends.js?v=20"></script>
+<script type="text/game" data-src="js/wallet.js?v=20"></script>
+<script type="text/game" data-src="js/main.js?v=20"></script>
+<script src="js/gate.js?v=20"></script>
 </body>
 </html>
