@@ -47,17 +47,17 @@
     G = games[id]; C = G.core; $('cg').setAttribute('aria-label', G.title);
     document.querySelectorAll('[data-how]').forEach(e => { e.hidden = e.dataset.how !== id; });
   }
-  [['goSeesaw', 'seesaw'], ['goGomoku', 'gomoku'], ['goSpy', 'spy'], ['goDuel', 'duel']].forEach(([b, id]) => { $(b).onclick = () => { beep(520, .1, 1040); pick(id); menu(); }; });
+  [['goSeesaw', 'seesaw'], ['goGomoku', 'gomoku'], ['goSpy', 'spy'], ['goDuel', 'duel'], ['goTank', 'tank']].forEach(([b, id]) => { $(b).onclick = () => { beep(520, .1, 1040); pick(id); menu(); }; });
   // ゲームの最初の画面
   function menu(text) {
     reset(); mode = 'menu'; go('game'); view(); $('quit').hidden = true; $('who').hidden = true; say(G.title + '\n' + G.lead);
     if (location.search.includes('room=')) history.replaceState(null, '', location.pathname + Gate.hash);
     const out = key('ゲーム一覧へ', () => go('list')); out.classList.add('sub');
-    panel(text && el('p', '', text), key('ひとりで遊ぶ', solo, true, G.soloText), key('友達とオンライン', () => lobbyForm(), false, cap() < 3 ? 'リンクを送って1対1' : 'リンクで集まる 2〜4人'), !G.noLocal && key('1台で交代しながら', local, false, '2〜4人'), out);
+    panel(text && el('p', '', text), key('ひとりで遊ぶ', solo, true, G.soloText), key('友達とオンライン', () => lobbyForm(), false, cap() < 3 ? 'リンクを送って1対1' : 'リンクで集まる 2〜' + cap() + '人'), !G.noLocal && key('1台で交代しながら', local, false, '2〜4人'), out);
   }
   const cap = () => G.max || 4;      // 部屋に入れる人数
   const player = (id, name, x) => Object.assign({ id, name, loss: 0, win: 0 }, x);
-  const CPU = ['CPUポチ', 'CPUタマ', 'CPUハナ'];
+  const CPU = ['CPUポチ', 'CPUタマ', 'CPUハナ', 'CPUミケ', 'CPUクロ', 'CPUモモ', 'CPUココ'];
   function solo() {
     const go = n => { s.players = [player(me, clean(mem.get('name')) || 'あなた', { eq: GachaUI.eq(), ic: GachaUI.icon() }), ...CPU.slice(0, n).map((c, i) => player('c' + (i + 1), c, { cpu: 1 }))]; play(); };
     if (G.levels) {      // 相手の強さをえらぶゲーム
@@ -154,7 +154,7 @@
     document.body.classList.toggle('play', mode !== 'menu' && s.phase !== 'lobby');
     if (s.phase === 'lobby') G.idle();
     const w = $('who'), shown = G.shown() || s; w.hidden = mode === 'menu' || !s.players.length;
-    w.classList.toggle('many', s.players.length > 2);
+    w.classList.toggle('many', s.players.length > 2); w.classList.toggle('lots', s.players.length > 4);
     w.replaceChildren(...s.players.map((p, i) => { const l = el('li', (shown.phase === 'play' && shown.turn === i ? 'now' : '') + (p.out || (G.down && G.down(p)) ? ' out' : '')); l.style.setProperty('--c', G.color(p, i)); if (Number.isInteger(p.ic)) { const c = el('canvas'); c.width = c.height = 96; Icons.show(c, p.ic, 0, 0, 96); l.append(c); l.classList.add('ic'); } l.append(el('b', '', p.name + (p.id === me && online ? '（あなた）' : '')), el('span', '', p.out ? '退出' : G.stat(p))); return l; }));
     const g = [mode, s.phase, G.busy(), s.players.length, mine(), note, pressed, host, s.open, Friends.on(), G.sig()].join(); if (g === sig || mode === 'menu') return; sig = g;
     if (s.phase === 'lobby') return lobby();
@@ -170,8 +170,9 @@
       catch (e) { if (e.name !== 'AbortError') b.textContent = '番号 ' + code + ' を伝えてください'; }
     });
     const st = key('スタート', () => { C.start(s, seed()); push(); }, true, s.players.length < 2 ? 'あと1人で始められます' : s.players.length + '人で始める' + (G.rule(s.players.length) ? '（' + G.rule(s.players.length) + '）' : '')); st.disabled = s.players.length < 2;
+    const opt = G.option && G.option();
     const pub = Friends.on() && key('フレンドに見せる：' + (s.open ? 'オン' : 'オフ'), () => { s.open = !s.open; mem.set('open', s.open ? '1' : '0'); push(); }, false, s.open ? 'フレンドは一覧から入れます' : 'リンクか番号を知っている人だけ');
-    panel(el('p', '', note || '部屋の番号'), el('p', 'code', code), share, pub, st);
+    panel(el('p', '', note || '部屋の番号'), el('p', 'code', code), share, pub, opt && key(opt.text, () => { opt.next(); push(); }, false, opt.small), st);
   }
   let gain = {};
   function over() {
