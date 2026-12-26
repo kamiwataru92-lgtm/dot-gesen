@@ -32,12 +32,15 @@
   // ---- メニュー ----
   function reset() { if (link) { if (!host) link.send({ t: 'bye', id: me }); link.close(); } link = null; s = C.fresh(); pressed = null; G.reset(); seen = {}; wait = []; host = true; online = false; sig = ''; code = ''; }
   // place: 今いる場所。home / list / friends / gacha はネオンの入口、game はえらんだゲームの世界
-  let place = 'home';
+  let place = 'home', listY = 0;
+  // ゲーム一覧：続きがある側の端をぼかす。戻ってきたときは、見ていた位置のまま
+  const shelf = $('games'), edge = () => { if (place !== 'list') return; listY = shelf.scrollTop; [['--a', listY], ['--b', shelf.scrollHeight - shelf.clientHeight - listY]].forEach(([k, y]) => shelf.style.setProperty(k, Math.max(0, Math.min(44, y)) + 'px')); };
+  shelf.addEventListener('scroll', edge, { passive: true }); addEventListener('resize', edge);
   function go(to) {
     place = to; const game = to === 'game';
     $('hub').hidden = game || to === 'gacha'; $('cab').hidden = !game; $('gacha').hidden = to !== 'gacha'; document.body.className = game ? G.look : to === 'gacha' ? 'gc' : 'neon';
     if (to === 'gacha') { GachaUI.open(); Wallet.open(); } GachaUI.coins();
-    ['home', 'list', 'friends'].forEach(i => { $(i).hidden = i !== to; }); if (to === 'friends') Friends.open(); else Friends.close(); scrollTo(0, 0);
+    ['home', 'list', 'friends'].forEach(i => { $(i).hidden = i !== to; }); if (to === 'friends') Friends.open(); else Friends.close(); scrollTo(0, 0); if (to === 'list') { shelf.scrollTop = listY; edge(); }
   }
   document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { beep(520, .06, 780); go(b.dataset.go); }; });
   function pick(id) {

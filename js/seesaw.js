@@ -29,7 +29,7 @@
   function draw(cv, v) {
     const r = Math.min(3, devicePixelRatio || 1), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (!w) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    g = cv.getContext('2d'); Skins.use(g); const z = v.cover ? w / S : h / S, q = v.shake ? 6 : 0, k = v.zoom || 1, W = v.w, X = x => MID + x * k, Y = y => FLOOR + (y - C.FLOOR) * k, eq = v.skins || [];
+    g = cv.getContext('2d'); Skins.use(g); const z = v.cover ? Math.max(w / S, Math.min(w / S * 1.2, h / 300)) : h / S, q = v.shake ? 6 : 0, k = v.zoom || 1, W = v.w, X = x => MID + x * k, Y = y => FLOOR + (y - C.FLOOR) * k, eq = v.skins || [];
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#b4c8c4'; g.fillRect(0, 0, w, h);
     g.setTransform(z, 0, 0, z, (w - S * z) / 2 + (Math.random() - .5) * q * z, (v.cover ? h - 392 * z : 0) + (Math.random() - .5) * q * z);
     scene(v.time);
