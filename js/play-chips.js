@@ -1,9 +1,9 @@
 // 爆弾チップスの進行と見せ方。塗る（全員同時）→ 順番に食べる
 (window.Games = window.Games || {}).chips = A => {
-  const C = Chips, { $, el, now, beep } = A, HIDE = 40, TURN = 20, HURRY = 8, FLY = .45, BITE = 1.75;      // 時間制限はオンラインだけ。BITE: 食べてから結果が出るまで
+  const C = Chips, { $, el, now, beep } = A, HIDE = 40, TURN = 20, HURRY = 8, BITE = 1.75;      // 時間制限はオンラインだけ。BITE: 食べてから結果が出るまで
   // mine: 自分が塗った場所  sel: 塗ろうとしている場所  pass: 1台で遊ぶとき、画面を見てよい人が替わる前
   const blank = () => ({ tk: 0, n: 0, g: null, t0: now(), hold: 0, eat: null, told: false, aim: null, sel: [], mine: null, pass: true, sentAt: 0, sec: 0 });
-  let v = blank(), down = null, demo = 0;
+  let v = blank(), down = null;
   const cv = $('cg'), meI = () => A.s.players.findIndex(p => p.id === A.me && !p.out), busy = () => v.tk !== A.s.tk, name = i => A.s.players[i] ? A.s.players[i].name : '？';
   // 今、この画面で塗る人（いなければ -1）
   function painter() { const s = A.s; if (A.mode === 'menu' || s.phase !== 'play' || s.stage !== 'hide') return -1; const l = s.players.findIndex((p, i) => p.here && !s.hide[C.target(s, i)]); if (l >= 0) return l; const i = meI(); return i >= 0 && i < s.hide.length && !s.hide[C.target(s, i)] && !v.mine ? i : -1; }
@@ -28,7 +28,7 @@
       else if (local() && v.pass) { c = name(i) + 'の番\nほかの人は画面を見ないでください'; t = name(i) + 'が見ている'; on = true; }
       else { c = name(C.target(s, i)) + 'の皿に、デスソースを3つ塗る' + hurry + '\nタッチで選ぶ。もう一度タッチで取り消し'; t = n ? 'あと' + n + 'つ選ぶ' : 'この3枚に塗る'; on = !n; }
     } else if (busy() && s.last) { c = eating(); t = '待っています'; }
-    else { const p = A.cur() || {}; c = A.mine() && !p.here ? 'あなたの番！' + hurry + '\n自分の皿から1枚食べる' : p.name + 'の番' + hurry + (!p.here && v.mine && s.turn === C.target(s, meI()) ? '\n赤いしずくは、あなたが塗った所' : '\n' + p.name + 'の皿'); on = open() && free(v.aim); t = A.pressed != null ? '食べています…' : !open() ? '待っています' : on ? 'これを食べる' : 'チップスを選ぶ'; }
+    else { const p = A.cur() || {}; c = A.mine() && !p.here ? 'あなたの番！' + hurry + '\n自分の皿から1枚食べる' : p.name + 'の番' + hurry + (!p.here && v.mine && s.turn === C.target(s, meI()) ? '\n赤い印は、あなたが塗った所' : '\n' + p.name + 'の皿'); on = open() && free(v.aim); t = A.pressed != null ? '食べています…' : !open() ? '待っています' : on ? 'これを食べる' : 'チップスを選ぶ'; }
     if (A.note) c = A.note; if ($('ccap').textContent !== c) $('ccap').textContent = c; const b = $('bite'); b.disabled = !on; b.textContent = t;
   }
   function tap(c) {
@@ -39,8 +39,8 @@
   cv.addEventListener('pointerdown', e => { if (!on() || e.button) return; const c = Snack.pick(cv, e.clientX, e.clientY), same = !painting() && c != null && c === v.aim; tap(c); down = { id: e.pointerId, c, same }; });
   cv.addEventListener('pointerup', e => { if (down && down.id === e.pointerId && down.same && open() && Snack.pick(cv, e.clientX, e.clientY) === down.c) eat(); down = null; }); cv.addEventListener('pointercancel', () => { down = null; });
   addEventListener('keydown', e => {
-    if (!on() || /INPUT|BUTTON/.test(e.target.tagName)) return; const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.code];
-    if (d) { e.preventDefault(); let c = v.aim == null ? (d > 0 ? -d : 12 - d - (d === -1 ? 1 : 4)) : v.aim; for (let k = 0; k < 12; k++) { c = (c + d + 24) % 12; if (painting() || free(c)) break; } v.aim = c; A.refresh(); }
+    if (!on() || /INPUT|BUTTON/.test(e.target.tagName)) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
+    if (d) { e.preventDefault(); v.aim = Snack.step(v.aim, d[0], d[1], c => painting() || free(c)); A.refresh(); }
     else if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); if (painting()) { if (v.sel.length === C.HOT && !v.sel.includes(v.aim)) submit(); else tap(v.aim); } else eat(); }
   });
   // 塗った場所は、状態と一緒には配らず、部屋を作った人だけに届ける
@@ -50,7 +50,7 @@
     const s = A.s; if (v.g !== s.seed && s.phase === 'play' && s.stage === 'hide') { const tk = s.tk; v = blank(); v.g = s.seed; v.tk = tk; A.pressed = null; A.refresh(); }
     if (busy() && !v.hold) {
       A.pressed = null; v.aim = null; const one = s.last && s.items.length === v.n + 1; v.n = s.items.length; v.hold = t;
-      if (one) { v.eat = Object.assign({ at: t }, s.last); v.told = false; v.hold = t + BITE + (s.last.hot ? (s.last.n >= C.HOT ? 3 : 1.9) : 1.1); for (let k = 0; k < 6; k++) beep(150 + k % 2 * 30, .05, 90, 'square', FLY + .08 + k * .2, .05); }
+      if (one) { v.eat = Object.assign({ at: t }, s.last); v.told = false; v.hold = t + BITE + (s.last.hot ? (s.last.n >= C.HOT ? 3 : 1.9) : 1.1); Snack.BITES.forEach(b => { beep(190, .05, 90, 'square', b, .07); beep(150, .06, 70, 'square', b + .07, .05); }); }
       A.refresh();
     }
     if (v.eat && !v.told && t - v.eat.at >= BITE) { v.told = true; if (v.eat.hot) { beep(260, .7, 1100, 'sawtooth', 0, .1); beep(90, .8, 45, 'square', 0, .1); if (navigator.vibrate && v.eat.p === meI()) try { navigator.vibrate(200); } catch { /* ふるえなくても遊べる */ } } else { beep(784, .1, 784, 'triangle', 0, .12); beep(1046, .2, 1046, 'triangle', .1, .12); } A.refresh(); }
@@ -65,14 +65,14 @@
   }
   function frame(t) {
     const s = A.s; if (A.mode === 'menu' || s.phase === 'lobby' || !s.plate.length) {
-      const k = (t - demo) % 4.2, hot = Math.floor(t / 4.2) % 2, c = Math.floor(t / 4.2) % 12; return Snack.draw(cv, { plate: Array.from({ length: 12 }, (_, i) => i < c || (i === c && k > FLY) ? (i % 2 ? 2 : 1) : 0), eat: { c, k: Math.min(1, k / FLY) }, mood: k < FLY ? 'open' : k < BITE ? 'chew' : c % 2 ? 'hot' : 'safe', k: k < BITE ? k : k - BITE, heat: 0, color: Snack.COLORS[c % 4], time: t, hot });
+      const n = Math.floor(t / 4.2), c = n % 12, k = t % 4.2, hot = c % 4 === 2, on = k < 3.4; return Snack.draw(cv, { plate: Array.from({ length: 12 }, (_, i) => i < c || (i === c && !on) ? (i % 4 === 2 ? 2 : 1) : 0), eat: on ? { c, t: k, done: k < BITE ? null : hot ? 'hot' : 'safe' } : null, end: BITE, color: Snack.COLORS[Math.floor(n / 12) % 4], time: t });
     }
-    flow(t); const e = v.eat, k = e ? t - e.at : 0; let who, o = { time: t, aim: null };
-    if (s.stage === 'hide' && s.phase === 'play') { const i = painter(), m = meI(), shut = local() && v.pass; who = i >= 0 ? C.target(s, i) : m >= 0 ? C.target(s, m) : 0; Object.assign(o, { plate: s.plate[who], mood: 'sleep', sel: i >= 0 && !shut ? v.sel : null, aim: i >= 0 && !shut ? v.aim : null, marks: i < 0 ? v.mine : null }); }
-    else if (e) { who = e.p; Object.assign(o, { plate: s.plate[who], eat: { c: e.c, k: Math.min(1, k / FLY) }, mood: k < FLY ? 'open' : k < BITE ? 'chew' : e.hot ? 'hot' : 'safe', k: k < BITE ? k : k - BITE, text: k >= BITE ? (e.hot ? (e.n >= C.HOT ? 'アウト！！' : '激辛！！') : 'セーフ') : '' }); }
-    else { who = s.phase === 'over' && s.winner != null ? s.winner : s.turn; o.plate = s.plate[who]; o.mood = s.phase === 'over' ? 'safe' : 'idle'; o.k = t; o.scared = hits(who) === C.HOT - 1; o.aim = open() ? v.aim : A.pressed; }
+    flow(t); const e = v.eat, k = e ? t - e.at : 0; let who, o = { time: t, aim: null, end: BITE };
+    if (s.stage === 'hide' && s.phase === 'play') { const i = painter(), m = meI(), shut = local() && v.pass; who = i >= 0 ? C.target(s, i) : m >= 0 ? C.target(s, m) : 0; Object.assign(o, { plate: s.plate[who], sel: i >= 0 && !shut ? v.sel : null, aim: i >= 0 && !shut ? v.aim : null, marks: i < 0 ? v.mine : null }); }
+    else if (e) { who = e.p; Object.assign(o, { plate: s.plate[who], eat: { c: e.c, t: k, done: k < BITE ? null : e.hot ? 'hot' : 'safe' }, text: k >= BITE ? (e.hot ? (e.n >= C.HOT ? 'アウト！！' : '激辛！！') : 'セーフ') : '' }); }
+    else { who = s.phase === 'over' && s.winner != null ? s.winner : s.turn; o.plate = s.plate[who]; o.aim = open() ? v.aim : A.pressed; }
     if (!o.plate) return; const m = meI(); if (s.phase === 'over' && !e) o.marks = Array.isArray(s.hide[who]) ? s.hide[who] : null; else if (s.stage === 'eat' && v.mine && m >= 0 && who === C.target(s, m)) o.marks = v.mine;
-    o.heat = e && who === e.p && e.hot ? e.n - 1 : Math.min(3, hits(who)); o.color = Snack.COLORS[who]; Snack.draw(cv, o);
+    o.color = Snack.COLORS[who]; Snack.draw(cv, o);
   }
   return {
     id: 'chips', title: '爆弾チップス', lead: 'デスソースを3つ食べたら負け！', look: 'bc', core: C, cpus: [1, 2, 3], soloText: 'CPU 1〜3人と対戦', rule: n => n === 2 ? 'おすすめ' : '',
