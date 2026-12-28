@@ -47,7 +47,7 @@
     G = games[id]; C = G.core; $('cg').setAttribute('aria-label', G.title);
     document.querySelectorAll('[data-how]').forEach(e => { e.hidden = e.dataset.how !== id; });
   }
-  [['goSeesaw', 'seesaw'], ['goGomoku', 'gomoku'], ['goSpy', 'spy'], ['goDuel', 'duel'], ['goTank', 'tank']].forEach(([b, id]) => { $(b).onclick = () => { beep(520, .1, 1040); pick(id); menu(); }; });
+  [['goSeesaw', 'seesaw'], ['goGomoku', 'gomoku'], ['goSpy', 'spy'], ['goDuel', 'duel'], ['goTank', 'tank'], ['goChips', 'chips']].forEach(([b, id]) => { $(b).onclick = () => { beep(520, .1, 1040); pick(id); menu(); }; });
   // ゲームの最初の画面
   function menu(text) {
     reset(); mode = 'menu'; go('game'); view(); $('quit').hidden = true; $('who').hidden = true; say(G.title + '\n' + G.lead);
