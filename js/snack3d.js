@@ -1,6 +1,6 @@
 // 爆弾チップスの立体（three.js）。上から見下ろした皿を、光の反射と影つきで描く。1 = 画面の 100（全体が 4×4）
 window.Snack3D = function (K) {
-  const T = THREE, { SPOTS, rand, noise, ease, clamp, BITES, LIFT } = K, TAU = Math.PI * 2, at = c => [SPOTS[c][0] / 100 - 2, 2 - SPOTS[c][1] / 100];
+  const T = THREE, { SPOTS, rand, noise, ease, clamp, BITES, LIFT, FIT } = K, TAU = Math.PI * 2, at = c => [SPOTS[c][0] / 100 - 2, 2 - SPOTS[c][1] / 100];
   const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' }); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
   let lost = false; R.domElement.addEventListener('webglcontextlost', () => { lost = true; });
   const scene = new T.Scene(), DIST = 11, cam = new T.PerspectiveCamera(Math.atan(2 / DIST) * 360 / Math.PI, 1, .5, 40); cam.position.set(0, 0, DIST);
@@ -33,7 +33,7 @@ window.Snack3D = function (K) {
       [[246, 158], [180, 82], [48, 14]].forEach(([c, b], k) => { im.data[o + k] = c + (b - c) * toast; }); im.data[o + 3] = 255; bi.data[o] = bi.data[o + 1] = bi.data[o + 2] = 255 * (.55 * fine + .45 * noise(X * 26 + 90, Y * 26 + 90, i)); bi.data[o + 3] = 255; } h.putImageData(im, 0, 0);
       for (let k = 0; k < 26; k++) { const t = rand(i * 31 + k) * TAU, d = Math.sqrt(rand(i * 17 + k)) * PX * .36; h.fillStyle = k % 5 ? '#fffaf0' : '#a4481f'; h.fillRect(PX / 2 + Math.cos(t) * d, PX / 2 + Math.sin(t) * d, 1.8, 1.8); } });
     bg.putImageData(bi, 0, 0); const mat = new T.MeshPhysicalMaterial({ map, bumpMap: new T.CanvasTexture(bump), bumpScale: 2.2, roughness: .5, clearcoat: .15, clearcoatRoughness: .4, emissive: '#ffb02e', emissiveMap: map, emissiveIntensity: .1, side: T.DoubleSide });
-    const box = new T.Group(), m = mesh(g, mat, { to: box }); scene.add(box); const [x, y] = at(i); box.position.set(x, y, .012 - low); return { box, m, mat, home: box.position.clone(), top: z(0, 0) };
+    const box = new T.Group(), m = mesh(g, mat, { to: box }); scene.add(box); const [x, y] = at(i); box.scale.setScalar(FIT); box.position.set(x, y, .012 - low * FIT); return { box, m, mat, home: box.position.clone(), top: z(0, 0) };
   }
   const chips = SPOTS.map((_, i) => crisp(i));
 
@@ -58,11 +58,11 @@ window.Snack3D = function (K) {
   function render(w, h, v) {
     if (lost) return null; const e = v.eat, k = e ? ease(clamp(e.t / LIFT)) : 0, after = e && e.done ? e.t - v.end : 0, hot = e && e.done === 'hot', key = e ? '' : JSON.stringify([w, h, v.plate, v.marks, v.aim, v.sel, v.color]); if (key && key === last) return R.domElement; last = key;
     const s = R.getSize(new T.Vector2()); if (s.x !== w || s.y !== h) { R.setSize(w, h, false); const a = w / h; cam.aspect = a; cam.fov = Math.atan(2 / DIST * (a < 1 ? 1 / a : 1)) * 360 / Math.PI; cam.updateProjectionMatrix(); }
-    band.color.set(v.color); halo.visible = false; held.removeFromParent(); if (had && (!e || had !== chips[e.c])) { had.mat.alphaMap = null; had.mat.alphaTest = 0; had.mat.needsUpdate = true; had = null; }
+    band.color.set(v.color); halo.visible = false; halo.scale.setScalar(FIT); held.removeFromParent(); if (had && (!e || had !== chips[e.c])) { had.mat.alphaMap = null; had.mat.alphaTest = 0; had.mat.needsUpdate = true; had = null; }
     chips.forEach((c, i) => {
       const now = !!e && e.c === i, sel = !!v.sel && v.sel.includes(i), up = v.aim === i || sel; c.box.visible = now || !v.plate[i]; crumbs[i].visible = !now && !!v.plate[i]; stains[i].visible = !now && v.plate[i] === 2; marks[i].visible = !now && (sel || !!(v.marks && v.marks.includes(i)));
-      if (!now) { c.box.position.copy(c.home); c.box.position.z += up ? .12 : 0; c.box.rotation.set(0, 0, 0); if (v.aim === i) { halo.visible = true; halo.position.set(c.home.x, c.home.y, c.box.position.z + .1); } return; }
-      const n = BITES.filter(b => e.t >= b).length; bite(n); if (had !== c) { had = c; c.mat.alphaMap = mask; c.mat.alphaTest = .5; c.mat.needsUpdate = true; }
+      if (!now) { c.box.position.copy(c.home); c.box.position.z += up ? .12 : 0; c.box.rotation.set(0, 0, 0); c.box.scale.setScalar(FIT); if (v.aim === i) { halo.visible = true; halo.position.set(c.home.x, c.home.y, c.box.position.z + .1); } return; }
+      c.box.scale.setScalar(FIT + (1 - FIT) * k); const n = BITES.filter(b => e.t >= b).length; bite(n); if (had !== c) { had = c; c.mat.alphaMap = mask; c.mat.alphaTest = .5; c.mat.needsUpdate = true; }
       const b = BITES[n - 1], jolt = b && e.t - b < .16 && !still.matches ? Math.sin((e.t - b) * 60) * (1 - (e.t - b) / .16) : 0, turn = e.done ? ease(clamp(after / (still.matches ? .01 : .28))) : 0, sway = still.matches ? 0 : Math.sin(e.t * 2.6);
       c.box.position.set(c.home.x * (1 - k) + jolt * .05, c.home.y * (1 - k) + turn * .42, c.home.z + k * 5.1); c.box.rotation.set((-.32 + sway * .07) * k + turn * .2, (sway * .12 - .2) * k + jolt * .15 + turn * Math.PI, -.1 * k); if (hot) { c.box.add(held); held.position.set(0, 0, c.top - .012); held.rotation.y = Math.PI; }
     });

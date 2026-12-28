@@ -2,9 +2,9 @@
 (function () {
   const INK = '#2a1409', COLORS = ['#e2513f', '#3d8fd6', '#eab52c', '#4fae5b'], TAU = Math.PI * 2, still = matchMedia('(prefers-reduced-motion: reduce)');
   const rand = i => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); }, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = k => k * k * (3 - 2 * k);
-  // 内側に3枚、外側に9枚。丸い皿にいちばん大きく並ぶ置き方
-  const SPOTS = [...[20, 140, 260].map(a => [a, 51]), ...Array.from({ length: 9 }, (_, i) => [i * 40, 134])].map(([a, d]) => [200 + Math.cos(a * Math.PI / 180) * d, 200 + Math.sin(a * Math.PI / 180) * d]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  const HALF = 48, PX = 176;      // チップス1枚の絵の大きさ（400 の中での半分の幅と、実際の画素）
+  // 横3枚・縦4枚
+  const SPOTS = Array.from({ length: 12 }, (_, i) => [200 + (i % 3 - 1) * 78, 200 + (Math.floor(i / 3) - 1.5) * 75]), FIT = .88;      // FIT: 丸い皿に収まる大きさ
+  const HALF = 48 * FIT, PX = 176;      // チップス1枚の絵の大きさ（400 の中での半分の幅と、実際の画素）
   const canvas = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
 
   // ---- チップス：反り・気泡・焼き色を1点ずつ計算する ----
@@ -47,7 +47,7 @@
   }
   function stain(x, y, i) { g.globalAlpha = .85; for (let k = 0; k < 5; k++) { const a = rand(i * 3 + k) * TAU, d = k ? 13 + rand(i + k) * 15 : 0; sauce(x + Math.cos(a) * d, y + Math.sin(a) * d, k ? 2.5 + rand(i * 5 + k) * 3 : 11, i + k); } g.globalAlpha = 1; }
   function crumbs(x, y, i, n = 9, far = 30) { for (let k = 0; k < n; k++) { const a = rand(i * 11 + k) * TAU, d = rand(i * 7 + k) * far, r = 1.2 + rand(i + k * 3) * 2.2, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; g.fillStyle = '#6b451c50'; g.beginPath(); g.arc(X + .7, Y + 1.2, r, 0, TAU); g.fill(); g.fillStyle = k % 3 ? '#e6ac45' : '#b9742a'; g.beginPath(); g.arc(X, Y, r, 0, TAU); g.fill(); } }
-  function shadow(x, y, s, up) { g.fillStyle = `rgba(58,31,5,${.32 - up * .12})`; g.beginPath(); g.ellipse(x + 4 + up * 16, y + 7 + up * 30, 40 * s, 39 * s, 0, 0, TAU); g.fill(); }
+  function shadow(x, y, s, up) { g.fillStyle = `rgba(58,31,5,${.32 - up * .12})`; g.beginPath(); g.ellipse(x + 4 + up * 16, y + 7 + up * 30, 40 * FIT * s, 39 * FIT * s, 0, 0, TAU); g.fill(); }
   const word = (s, x, y, px, c) => { g.font = `400 ${px}px "RocknRoll One","Hiragino Maru Gothic ProN",sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = px * .26; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
 
   // ---- 食べているチップス：持ち上げて、3口かじり、裏返して結果を見せる ----
@@ -55,7 +55,7 @@
   function eating(e, end) {
     const n = BITES.filter(b => e.t >= b).length, p = part.getContext('2d'); p.setTransform(1, 0, 0, 1, 0, 0); p.globalCompositeOperation = 'source-over'; p.clearRect(0, 0, PX, PX); p.drawImage(chip(e.c), 0, 0);
     p.globalCompositeOperation = 'destination-out'; [[.98, .2], [.62, .06], [.86, .52]].slice(0, n).forEach(([x, y]) => { for (let k = 0; k < 5; k++) { const a = -1.1 + k * .55; p.beginPath(); p.arc(PX * (x + .1 - Math.cos(a) * .2), PX * (y + Math.sin(a) * .24), PX * .1, 0, TAU); p.fill(); } p.beginPath(); p.arc(PX * (x + .1), PX * y, PX * .24, 0, TAU); p.fill(); });
-    const [x0, y0] = SPOTS[e.c], k = ease(clamp(e.t / LIFT)), after = Math.max(0, e.t - end), last = BITES[n - 1], jolt = last && e.t - last < .12 && !still.matches ? Math.sin((e.t - last) * 90) * 5 : 0, x = x0 + (200 - x0) * k + jolt, y = y0 + (e.done ? 150 : 200) * k - y0 * k, s = 1 + k * 1.25, turn = e.done && !still.matches ? Math.max(.06, Math.abs(Math.cos(Math.PI * clamp(after / .22)))) : 1;
+    const [x0, y0] = SPOTS[e.c], k = ease(clamp(e.t / LIFT)), after = Math.max(0, e.t - end), last = BITES[n - 1], jolt = last && e.t - last < .12 && !still.matches ? Math.sin((e.t - last) * 90) * 5 : 0, x = x0 + (200 - x0) * k + jolt, y = y0 + (e.done ? 150 : 200) * k - y0 * k, s = 1 + k * 1.5, turn = e.done && !still.matches ? Math.max(.06, Math.abs(Math.cos(Math.PI * clamp(after / .22)))) : 1;
     shadow(x, y, s * .9, k); BITES.forEach((b, i) => { const q = e.t - b; if (q > 0 && q < .8) { g.globalAlpha = 1 - q / .8; crumbs(x + 40, y + 20 + q * q * 160, i + e.c, 12, 30 + q * 130); g.globalAlpha = 1; } });
     g.save(); g.translate(x, y); g.scale(s * turn, s); g.rotate(-.1 * k); g.drawImage(part, -HALF, -HALF, HALF * 2, HALF * 2); if (e.done === 'hot' && after > .11) { sauce(-12, 9, 17, e.c); sauce(-27, -8, 5, 2); sauce(8, 27, 4, 3); } g.restore();
   }
@@ -70,7 +70,7 @@
     const t = performance.now(), d = t - prev; prev = moving ? t : 0; if (!moving || d > 3000) return; gaps.push(d); if (gaps.length < 7) return;
     const mid = gaps.sort((a, b) => a - b)[3]; gaps = []; if (mid > 300 || (mid > 90 && level === FINE.length - 1)) { solid = null; console.info('3D: 重いので平らな絵にします'); } else if (mid > 45 && level < FINE.length - 1) level++;
   }
-  function load() { if (asked) return; asked = true; const s = document.createElement('script'); s.src = 'js/vendor/three.min.js?v=188'; s.onload = () => { try { solid = Snack3D({ SPOTS, rand, noise, ease, clamp, BITES, LIFT, still }); } catch (e) { console.warn('3D', e); } }; document.head.append(s); }
+  function load() { if (asked) return; asked = true; const s = document.createElement('script'); s.src = 'js/vendor/three.min.js?v=188'; s.onload = () => { try { solid = Snack3D({ SPOTS, rand, noise, ease, clamp, BITES, LIFT, FIT, still }); } catch (e) { console.warn('3D', e); } }; document.head.append(s); }
 
   // v: { plate, marks: 見えているデスソース, aim, sel: 塗る場所, eat: { c, t: 経った秒, done: null / 'hot' / 'safe' }, end: 結果が出る秒, text, color, time }
   function draw(cv, v) {
@@ -86,12 +86,12 @@
     g.setTransform(z, 0, 0, z, (w - 400 * z) / 2 + dx, (h - 400 * z) / 2 + dy);
     SPOTS.forEach(([x, y], c) => {
       const now = e && e.c === c; if (now) return; if (v.plate[c]) return v.plate[c] === 2 ? stain(x, y, c) : crumbs(x, y, c); const sel = v.sel && v.sel.includes(c), up = v.aim === c || sel ? 1 : 0;
-      shadow(x, y, 1, up * .2); if (v.aim === c) { g.strokeStyle = '#7d0806'; g.lineWidth = 7; g.beginPath(); g.arc(x, y - 3, 45, 0, TAU); g.stroke(); g.strokeStyle = '#ffe14a'; g.lineWidth = 4; g.stroke(); } const k = HALF * (1 + up * .05); g.drawImage(chip(c), x - k, y - k - up * 3, k * 2, k * 2); if (sel || (v.marks && v.marks.includes(c))) sauce(x, y - up * 3, 17, c);
+      shadow(x, y, 1, up * .2); if (v.aim === c) { g.strokeStyle = '#7d0806'; g.lineWidth = 7; g.beginPath(); g.arc(x, y - 3, 45 * FIT, 0, TAU); g.stroke(); g.strokeStyle = '#ffe14a'; g.lineWidth = 4; g.stroke(); } const k = HALF * (1 + up * .05); g.drawImage(chip(c), x - k, y - k - up * 3, k * 2, k * 2); if (sel || (v.marks && v.marks.includes(c))) sauce(x, y - up * 3, 17, c);
     });
     if (e) { g.fillStyle = `rgba(30,12,2,${.5 * clamp(e.t / LIFT)})`; g.fillRect(-400, -400, 1200, 1200); if (hot) { g.fillStyle = `rgba(190,16,6,${.45 * clamp(after * 5)})`; g.fillRect(-400, -400, 1200, 1200); flames(t, clamp(after * 4)); } eating(e, v.end); }
   }
   const at = cv => { const r = cv.getBoundingClientRect(), z = Math.min(r.width, r.height) / 400; return { z, x: r.left + r.width / 2 - 200 * z, y: r.top + r.height / 2 - 200 * z }; };
-  function pick(cv, x, y) { const o = at(cv), d = SPOTS.map(([a, b]) => Math.hypot((x - o.x) / o.z - a, (y - o.y) / o.z - b)), m = Math.min(...d); return m < 50 ? d.indexOf(m) : null; }
+  function pick(cv, x, y) { const o = at(cv), d = SPOTS.map(([a, b]) => Math.hypot((x - o.x) / o.z - a, (y - o.y) / o.z - b)), m = Math.min(...d); return m < 46 ? d.indexOf(m) : null; }
   const spot = (cv, c) => { const o = at(cv); return [o.x + SPOTS[c][0] * o.z, o.y + SPOTS[c][1] * o.z]; };
   // 矢印キー：その向きでいちばん近い1枚。なければ反対の端へ回る
   function step(c, dx, dy, ok) {
