@@ -32,6 +32,7 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 #hub button:not(:disabled):active { filter: brightness(1.6); transform: scale(.97); }
 @media (hover: hover) { #hub nav button:hover { background: color-mix(in srgb, var(--c) 30%, #000); } }
 #hub .snd, #hub .gfxB, #hub .back { width: auto; min-height: 44px; padding: 0 16px; background: none; border: 0; box-shadow: none; font-size: 16px; color: var(--ye); text-shadow: 0 0 8px #ffe14a99; }
+#hub .snd, #hub .gfxB { white-space: nowrap; } @media (max-width: 360px) { #hub .snd, #hub .gfxB { padding: 0 8px; } }
 #hub h2 { font-size: 26px; line-height: 1.3; font-weight: 400; color: #fff; text-shadow: 0 0 8px var(--cy), 0 0 20px var(--cy); }
 #hub h2[lang] { font: 400 clamp(17px, 5.4vw, 24px)/1.4 "Press Start 2P", "DotGothic16", monospace; }
 #hub > #list { height: 100dvh; min-height: 0; width: min(100%, 980px); padding: 54px 46px 46px; gap: 4px; }
