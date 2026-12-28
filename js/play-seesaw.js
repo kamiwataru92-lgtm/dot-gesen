@@ -128,7 +128,7 @@
     reset: () => { v = blank(); keys = {}; pts.clear(); Seesaw.carry(layer, null); }, busy, sig: () => '', shown: () => busy() && A.s.last && v.n >= A.s.items.length - 1 && { phase: 'play', turn: A.s.last.by },
     arrived: () => { if (A.s.tk < v.tk) v.tk = -1; },
     idle: () => { if (busy()) { const tk = A.s.tk; v = blank(); v.tk = tk; } },
-    turn, frame, preview: (c, t) => Seesaw.draw(c, { w: DEMO, time: t, cover: true }),
+    turn, frame,
     result: () => {
       const s = A.s, w = s.players[s.winner], p = s.players[s.loser], me = s.players.find(q => !q.cpu);      // w がいないのは、ひとりで遊んでいて自分が先に脱落したとき
       return { msg: (s.why === 'left' ? '' : (s.why === 'fall' ? '重りが落ちた！\n' : '傾きすぎた！\n')) + (w ? w.name + 'の勝ち！' : me.name + 'は' + me.dead + '位'), text: '全部で' + s.total + '個落としました', next: p ? p.name + 'から始まります' : '', long: s.total >= Gacha.MIN, won: i => i === s.winner };

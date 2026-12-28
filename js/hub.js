@@ -18,7 +18,7 @@
     }
   }
   function draw(cv, t) {
-    const r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, key = [w, h, r].join();
+    const r = CG.dpr(2), w = innerWidth, h = innerHeight, key = [w, h, r].join();
     if (key !== size) { size = key; cv.width = w * r; cv.height = h * r; walls(w, h, r); }
     const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(wall, 0, 0); g.scale(r, r); g.imageSmoothingEnabled = false;
     const m = IN + WIDE / 2, a = w - m * 2, b = h - m * 2, L = 2 * (a + b);
