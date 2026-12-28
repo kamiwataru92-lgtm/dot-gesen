@@ -62,7 +62,7 @@
 
   // v: { w, me（手前の人）, t（見せる時刻）, time, fx, cam }
   function draw(cv, v) {
-    const r = Math.min(devicePixelRatio || 1, 2), box = v.fixed ? null : cv.getBoundingClientRect(); W = v.fixed ? cv.width : box.width; H = v.fixed ? cv.height : box.height; if (!W || !H) return;
+    const r = CG.dpr(2), box = v.fixed ? null : cv.getBoundingClientRect(); W = v.fixed ? cv.width : box.width; H = v.fixed ? cv.height : box.height; if (!W || !H) return;
     if (!v.fixed && (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r))) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
     g = cv.getContext('2d'); g.setTransform(v.fixed ? 1 : r, 0, 0, v.fixed ? 1 : r, 0, 0);
     const w = v.w, i = v.me, S = i ? -1 : 1, me = w.p[i], foe = w.p[1 - i], tall = H > W * 1.2;

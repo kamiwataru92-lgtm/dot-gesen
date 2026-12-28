@@ -5,29 +5,42 @@
   let g; const o = (c, x, y, a, b = a, r = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill(); };
   const line = (c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
   const tri = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); };
-  // 足元が (0,0)。step: 歩きの動き（止まっていれば 0）
+  // 足元が (0,0)。step: 歩きの動き（止まっていれば 0）。頭が体の倍ある、ぬいぐるみのような2頭身。先に全部の形をふちの色で太く描き、その上に色をのせる
+  const LINE = '#4b3226', SHADE = ['#f1dccb', '#8a5830', '#d8702a', '#2f4a7c'];
   function animal(sp, step = 0, spy = false) {
-    const [f, s] = FUR[sp], b = Math.abs(Math.sin(step)) * 2.5, l = Math.sin(step) * 3;
-    o('#1f3d2a40', 0, 1, 13, 5); const foot = sp === 3 ? '#f5a623' : f; o(foot, -5, -1 - Math.max(0, l), 4.5, 3); o(foot, 5, -1 - Math.max(0, -l), 4.5, 3);
-    g.save(); g.translate(0, -b);
-    if (sp === 2) { o(f, 13, -9, 9, 5, -.7); o(s, 18, -14, 4, 3.2, -.7); }
-    o(f, 0, -10, 11, 10); o(s, 0, -8, 6.5, 7);
-    if (sp === 0) { for (const x of [-5, 5]) { o(f, x, -40, 3.6, 10, x * .03); o(s, x, -39, 1.7, 7, x * .03); } }
-    if (sp === 1) for (const x of [-9, 9]) { o(f, x, -33, 5); o(s, x, -33, 2.6); }
-    if (sp === 2) for (const x of [-1, 1]) { tri(f, [x * 12, -40], [x * 13, -26], [x * 3, -33]); tri(INK, [x * 11.4, -38], [x * 11.6, -33], [x * 8, -34]); }
-    if (sp === 3) for (const x of [-1, 1]) o(f, x * 11, -10, 3, 7.5, x * -.35);
-    o(f, 0, -25, 13, 11.5);
-    if (sp === 1) o(s, 0, -21, 6, 4.6); if (sp === 2) { o(s, -6, -21, 6.5, 5); o(s, 6, -21, 6.5, 5); } if (sp === 3) { o(s, -5, -24, 6, 7); o(s, 5, -24, 6, 7); }
-    if (spy) { line('#111827', 2, [-11, -27], [11, -27]); g.fillStyle = '#111827'; g.beginPath(); g.roundRect(-10, -28, 9, 7, 2); g.roundRect(1, -28, 9, 7, 2); g.fill(); line('#ffffffb0', 1.2, [-8, -26], [-5.5, -26]); line('#ffffffb0', 1.2, [3, -26], [5.5, -26]); }
-    else { o(INK, -5, -25.5, 1.7, 2.1); o(INK, 5, -25.5, 1.7, 2.1); }
-    if (sp === 3) tri('#f5a623', [-3.2, -22], [3.2, -22], [0, -17.5]); else o(sp === 0 ? '#ff8fa3' : INK, 0, -21.5, 2, 1.5);
-    if (sp === 0) { o('#ffb3bd80', -8.5, -21, 2.4, 1.6); o('#ffb3bd80', 8.5, -21, 2.4, 1.6); }
-    g.restore();
+    const [f, s] = FUR[sp], sw = Math.sin(step), hop = Math.abs(sw) * 4, sq = step ? 1 + (.5 - Math.abs(sw)) * .1 : 1, foot = sp === 3 ? '#f5a623' : f;
+    const O = (c, x, y, a, b = a, r = 0) => [c, () => g.ellipse(x, y, a, b, r, 0, 7)], P = (c, ...p) => [c, () => { g.moveTo(...p[0]); for (let i = 1; i < p.length; i += 2) g.quadraticCurveTo(...p[i], ...p[i + 1]); g.closePath(); }];
+    const put = list => { g.strokeStyle = LINE; g.lineWidth = 3; g.lineJoin = 'round'; for (const [, d] of list) { g.beginPath(); d(); g.stroke(); } for (const [c, d] of list) { g.fillStyle = c; g.beginPath(); d(); g.fill(); } };
+    o('#1f3d2a45', 0, 1, 15 - hop * .6, 5.2 - hop * .2); g.save(); g.translate(0, -hop); g.scale(2 - sq, sq);
+    put([O(foot, -5, -1.2 - Math.max(0, sw * 3), 4.4, 3), O(foot, 5, -1.2 - Math.max(0, -sw * 3), 4.4, 3)]);
+    if (sp === 2) { put([O(f, 14, -10 + sw, 9.5, 6.4, -.8)]); o(s, 18, -14.5 + sw, 4.6, 4, -.8); }
+    put([O(f, 0, -8.5, 9, 8), O(f, -8.6, -9.5 + sw * 1.6, 3, 4.6, .7 + sw * .3), O(f, 8.6, -9.5 - sw * 1.6, 3, 4.6, -.7 + sw * .3)]); o(s, 0, -7.4, 5.6, 5.6);
+    g.save(); g.rotate(sw * .05); const Y = -28, ears = [];
+    if (sp === 0) for (const x of [-1, 1]) ears.push(O(f, x * 7, -47 + hop * .4, 4.6, 10.5, x * (.12 + hop * .03)));
+    if (sp === 1) for (const x of [-1, 1]) ears.push(O(f, x * 13, Y - 11.5, 6.2));
+    if (sp === 2) for (const x of [-1, 1]) ears.push(P(f, [x * 17, Y - 1], [x * 19.5, Y - 13], [x * 14.5, Y - 20], [x * 8, Y - 18], [x * 3, Y - 11]));
+    if (sp === 3) ears.push(P(f, [-3, Y - 13], [-5, Y - 19], [-1, Y - 20], [0, Y - 17], [0, Y - 17], [2, Y - 21], [5, Y - 18], [3, Y - 14], [3, Y - 13]));
+    put([...ears, O(f, 0, Y, 18.5, 15.5)]);
+    if (sp === 0) for (const x of [-1, 1]) o(s, x * 7, -46.5 + hop * .4, 2.3, 7, x * (.12 + hop * .03)); if (sp === 1) for (const x of [-1, 1]) o(s, x * 13, Y - 11, 3.3); if (sp === 2) for (const x of [-1, 1]) tri('#5a3324', [x * 15.6, Y - 9], [x * 14.2, Y - 17.5], [x * 8.6, Y - 13.5]);
+    g.save(); g.beginPath(); g.ellipse(0, Y, 18.5, 15.5, 0, 0, 7); g.clip(); g.fillStyle = SHADE[sp]; g.globalAlpha = .55; g.beginPath(); g.ellipse(0, Y, 18.5, 15.5, 0, 0, 7); g.ellipse(-1.5, Y - 3.4, 19, 15.5, 0, 0, 7); g.fill('evenodd'); g.globalAlpha = 1;
+    if (sp === 1) o(s, 0, Y + 7, 8, 6.2); if (sp === 2) { o(s, -10, Y + 9.5, 10.5, 9); o(s, 10, Y + 9.5, 10.5, 9); } if (sp === 3) { o(s, -7.4, Y + 3, 8.4, 10.5); o(s, 7.4, Y + 3, 8.4, 10.5); o(s, 0, Y + 9, 8, 6); }
+    o('#ffffff60', -7.5, Y - 10, 5, 2.4, -.45); g.restore();
+    for (const x of [-1, 1]) o('#ff8f9f90', x * 12.6, Y + 6.4, 3.2, 2);
+    if (spy) { line('#111827', 2.4, [-17, Y - 1], [17, Y - 1]); g.fillStyle = '#111827'; g.beginPath(); g.roundRect(-14.5, Y - 4, 13, 10, [2, 2, 5, 5]); g.roundRect(1.5, Y - 4, 13, 10, [2, 2, 5, 5]); g.fill(); for (const x of [-11.5, 4.5]) { line('#ffffffc0', 1.8, [x, Y + 1.5], [x + 3.4, Y - 1.6]); line('#ffffff70', 1.1, [x + 3.4, Y + 2], [x + 6, Y - .6]); } }
+    else for (const x of [-1, 1]) { o('#2b1d22', x * 7.6, Y + 1.6, 3.3, 4.5); o('#fff', x * 7.6 - 1.1, Y - .4, 1.5, 1.8); o('#ffffffb0', x * 7.6 + 1.2, Y + 3.8, .9, 1); }
+    if (sp === 3) put([P('#f9ab2b', [-3.6, Y + 5.4], [0, Y + 3.2], [3.6, Y + 5.4], [0, Y + 11.4], [-3.6, Y + 5.4])].map(([c, d]) => [c, d])); else { o(sp === 0 ? '#ff7f97' : '#2b1d22', 0, Y + 5.6, 2, 1.4); g.strokeStyle = '#2b1d22'; g.lineWidth = 1.1; g.lineCap = 'round'; g.beginPath(); g.arc(-1.9, Y + 7.4, 1.9, .2, 2.7); g.stroke(); g.beginPath(); g.arc(1.9, Y + 7.4, 1.9, .4, 2.9); g.stroke(); }
+    g.restore(); g.restore();
   }
   const rand = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
-  function tree(x, y, z) { o('#1f3d2a35', x, y, 17 * z, 6 * z); g.fillStyle = '#7b5236'; g.fillRect(x - 3.5 * z, y - 16 * z, 7 * z, 17 * z); o('#2f7a4f', x, y - 32 * z, 20 * z, 21 * z); o('#43945f', x - 4 * z, y - 38 * z, 13 * z, 12 * z); o('#5bab70', x - 7 * z, y - 43 * z, 5 * z, 4 * z); }
+  // 木は、ふちどりのある丸いかたまり
+  function tree(x, y, z) {
+    o('#1f3d2a40', x, y + 1, 19 * z, 7 * z); const L = [[0, -34, 21, 19], [-13, -25, 12, 11], [13, -25, 12, 11]]; g.strokeStyle = '#1f4d36'; g.lineWidth = 3.4; g.fillStyle = '#93623d'; g.beginPath(); g.roundRect(x - 4.5 * z, y - 17 * z, 9 * z, 18 * z, 3 * z); g.stroke(); g.fill();
+    for (const [a, b, c, d] of L) { g.beginPath(); g.ellipse(x + a * z, y + b * z, c * z, d * z, 0, 0, 7); g.stroke(); } for (const [a, b, c, d] of L) o('#2f8a56', x + a * z, y + b * z, c * z, d * z); o('#4bab6c', x - 3 * z, y - 39 * z, 15 * z, 12 * z); o('#4bab6c', x - 13 * z, y - 28 * z, 8 * z, 6 * z); o('#8ed592', x - 9 * z, y - 45 * z, 5 * z, 3 * z, -.5); o('#8ed592', x - 1.5 * z, y - 48 * z, 1.8 * z);
+  }
   function flower(x, y, c) { for (let i = 0; i < 5; i++) o(c, x + Math.cos(i * 1.257) * 3, y + Math.sin(i * 1.257) * 3, 2.3); o('#ffd84a', x, y, 1.8); }
-  function mush(x, y, z) { o('#1f3d2a35', x, y + 1, 9 * z, 3 * z); g.fillStyle = '#fff3dc'; g.beginPath(); g.roundRect(x - 4 * z, y - 11 * z, 8 * z, 12 * z, 3 * z); g.fill(); g.fillStyle = '#e4493d'; g.beginPath(); g.ellipse(x, y - 10 * z, 12 * z, 10 * z, 0, Math.PI, 0); g.fill(); o('#fff', x - 5 * z, y - 14 * z, 2 * z); o('#fff', x + 3 * z, y - 16 * z, 2.4 * z); }
+  function mush(x, y, z) {
+    o('#1f3d2a40', x, y + 1, 10 * z, 3.6 * z); g.strokeStyle = '#6b2f26'; g.lineWidth = 2.6; const a = () => { g.beginPath(); g.roundRect(x - 5 * z, y - 10 * z, 10 * z, 11 * z, 4 * z); }, b = () => { g.beginPath(); g.ellipse(x, y - 9 * z, 14 * z, 12 * z, 0, Math.PI, 0); g.quadraticCurveTo(x, y - 4 * z, x - 14 * z, y - 9 * z); }; a(); g.stroke(); b(); g.stroke(); g.fillStyle = '#fff3dc'; a(); g.fill(); g.fillStyle = '#ee5346'; b(); g.fill(); o('#fff', x - 6 * z, y - 13 * z, 2.6 * z); o('#fff', x + 4 * z, y - 16 * z, 3 * z); o('#fff', x + 9 * z, y - 10.5 * z, 1.6 * z); o('#4b3226', x - 2 * z, y - 4.4 * z, .8 * z, 1.1 * z); o('#4b3226', x + 2 * z, y - 4.4 * z, .8 * z, 1.1 * z);
+  }
   let land, scale = 0;
   function ground(z) {
     scale = z; land = document.createElement('canvas'); land.width = land.height = Math.ceil((Z + M * 2) * z); const old = g; g = land.getContext('2d'); g.scale(z, z); g.translate(M, M);
@@ -47,7 +60,7 @@
   const mark = (t, x, y, c, size = 13) => { g.font = `400 ${size}px "Yusei Magic","Hiragino Maru Gothic ProN",sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
   /* v: { w, me, time, fx, aim, camera:{x,y} } me が null なら見るだけ */
   function draw(cv, v) {
-    const r = Math.min(2, devicePixelRatio || 1), W = Math.round(cv.clientWidth * r), H = Math.round(cv.clientHeight * r); if (!W) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const r = CG.dpr(2), W = Math.round(cv.clientWidth * r), H = Math.round(cv.clientHeight * r); if (!W) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     g = cv.getContext('2d'); const z = Math.max(Math.sqrt(W * H / (v.area || 300000)), Math.max(W, H) / (Z + M * 2 - 20)), w = v.w; if (!land || Math.abs(scale - Math.min(z, 2.4)) > .01) ground(Math.min(z, 2.4));
     const half = [W / z / 2, H / z / 2], lim = (c, h) => Math.max(h - M + 6, Math.min(Z + M - 6 - h, c)), cx = lim(v.camera.x, half[0]), cy = lim(v.camera.y, half[1]);
     g.setTransform(z, 0, 0, z, W / 2 - cx * z, H / 2 - cy * z); g.drawImage(land, -M, -M, Z + M * 2, Z + M * 2);
@@ -57,7 +70,7 @@
     if (my && !me.out) { g.fillStyle = '#ffffff70'; g.save(); g.translate(my.x, my.y - 4); g.rotate(my.dir); g.beginPath(); g.moveTo(18, -7); g.lineTo(34, 0); g.lineTo(18, 7); g.fill(); g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(my.x, my.y, 17, 8, 0, 0, 7); g.stroke(); }
     w.a.filter(a => !a.gone).sort((a, b) => a.y - b.y).forEach(a => {
       const bare = a.who >= 0 && Spy.bare(w, a.who); g.save(); g.translate(a.x, a.y); if (Math.cos(a.dir) > 0) g.scale(-1, 1); animal(a.sp, a.mv ? v.time * 11 + a.id : 0, bare); g.restore();
-      if (bare) mark('スパイ！', a.x, a.y - 52 - Math.abs(Math.sin(v.time * 6)) * 4, '#e63950');
+      if (bare) mark('スパイ！', a.x, a.y - 60 - Math.abs(Math.sin(v.time * 6)) * 4, '#e63950');
     });
     if (v.aim) { const a = v.aim; g.strokeStyle = '#e63950'; g.lineWidth = 2.5; g.beginPath(); g.arc(a.x, a.y - 16, 25, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { const q = i * Math.PI / 2; line('#e63950', 2.5, [a.x + Math.cos(q) * 19, a.y - 16 + Math.sin(q) * 19], [a.x + Math.cos(q) * 30, a.y - 16 + Math.sin(q) * 30]); } }
     w.shots.forEach(b => { line('#fff', 7, [b.x, b.y - 12], [b.x - b.dx * 16, b.y - 12 - b.dy * 16]); line('#ff9d2e', 4, [b.x, b.y - 12], [b.x - b.dx * 16, b.y - 12 - b.dy * 16]); });
@@ -73,7 +86,7 @@
     if (s) { const e = edge(s.x, s.y, 170, 200); if (e.off) { o('#fff', e.x, e.y, 25); o('#e63950', e.x, e.y, 22); g.save(); g.translate(e.x, e.y); g.rotate(e.dir); tri('#fff', [28, 0], [17, -8], [17, 8]); tri('#e63950', [33, 0], [22, -8], [22, 8]); g.restore(); g.fillStyle = '#fff'; g.font = '400 12px "Yusei Magic",sans-serif'; g.textAlign = 'center'; g.fillText(s.name, e.x, e.y + 4); } }
     (v.fx || []).forEach(e => { const p = v.time - e.at; if (e.t !== 'shot' || p > 1.4 || e.by === v.me) return; const q = edge(e.x, e.y, 20, 20); if (q.off) { g.globalAlpha = 1 - p / 1.4; o('#fff', q.x, q.y, 24); g.globalAlpha = 1; mark('バン！', q.x, q.y + 5, '#e06a00', 16); } });
   }
-  function face(cv, sp, out) { cv.width = 84; cv.height = 84; const old = g; g = cv.getContext('2d'); g.scale(2.1, 2.1); g.translate(20, 40); g.scale(.86, .86); if (out) g.globalAlpha = .3; animal(sp, 0, !out); g.globalAlpha = 1; g = old; }
+  function face(cv, sp, out) { cv.width = 84; cv.height = 84; const old = g; g = cv.getContext('2d'); g.scale(2.1, 2.1); g.translate(20, 38.5); g.scale(.7, .7); if (out) g.globalAlpha = .3; animal(sp, 0, !out); g.globalAlpha = 1; g = old; }
   window.Forest = { draw, face, animal: (ctx, sp, st, spy) => { g = ctx; animal(sp, st, spy); } };
 })();
 // 一覧の札

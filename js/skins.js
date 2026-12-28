@@ -39,7 +39,11 @@
   // 長方形の重り。原点は真ん中。n が 0 なら無地、team は持ち主の色
   const FACE = [['#ffe08a', '#e3b440'], ['#a8dcf5', '#64aed6'], ['#b7e3a1', '#79b862'], ['#ffb59a', '#e27d5c'], ['#c9b6f0', '#9378cf']];
   function block(k, n, team) {
-    const { bw, bh, w } = Core.KINDS[k], x = -bw / 2, y = -bh / 2, [a, b] = FACE[k]; rr(INK, x, y, bw, bh, 2.5); rr(b, x + 1.5, y + 1.5, bw - 3, bh - 3, 1.5); rr(a, x + 1.5, y + 1.5, bw - 3, bh - 6, 1.5);
+    const { bw, bh } = Core.KINDS[k], x = -bw / 2, y = -bh / 2, [a, b] = FACE[k]; rr(INK, x, y, bw, bh, 2.5); rr(b, x + 1.5, y + 1.5, bw - 3, bh - 3, 1.5); rr(a, x + 1.5, y + 1.5, bw - 3, bh - 6, 1.5); label(k, n, team);
+  }
+  // 箱を除いた、印刷だけ（立体の重りには、これを貼る）
+  function label(k, n, team) {
+    const { bw, bh, w } = Core.KINDS[k], x = -bw / 2, y = -bh / 2;
     const cx = n ? bw / 2 - 10 : 0; if (team) rr(team, x + 1.5, y + 1.5, 4, bh - 3, [1.5, 0, 0, 1.5]);
     if (n) { const z = (bh - 4) / 28; g.save(); g.translate(k ? -bw * .12 : -3, bh / 2 - 2.5); g.scale(z, z); SKINS[k][n](); g.restore(); }
     g.fillStyle = INK; g.font = `900 ${n ? 12 : 14}px "M PLUS Rounded 1c",sans-serif`; g.textAlign = 'center'; g.fillText(w, n && !k ? 8 : cx, n ? 4.5 : 5);
@@ -54,5 +58,5 @@
     if (shadow) { c.globalCompositeOperation = 'source-in'; c.fillStyle = dot ? '#5b5396' : '#c3cbd6'; c.fillRect(0, 0, w, h); }
     if (dot) { const d = c.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; c.putImageData(d, 0, 0); }      // ふちのぼかしをなくす
   }
-  window.Skins = { use: c => { g = c; }, draw, block, icon, rr, el, poly, line };
+  window.Skins = { FACE, use: c => { g = c; }, draw, block, label, icon, rr, el, poly, line };
 })();

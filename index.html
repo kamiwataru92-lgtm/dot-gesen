@@ -32,7 +32,7 @@
       <button type="button" data-go="friends" lang="en">FRIENDS</button>
       <button type="button" data-go="gacha" lang="en">GACHA</button>
     </nav>
-    <div><p class="coin">COIN <b class="coins">0</b></p><button type="button" class="snd"></button></div>
+    <div><p class="coin">COIN <b class="coins">0</b></p><button type="button" class="snd"></button><button type="button" class="gfxB"></button></div>
   </main>
 
   <main id="friends" hidden>
@@ -61,7 +61,7 @@
     <ul id="who" hidden></ul>
   </main>
   <section class="panel" id="panel"></section>
-  <footer class="foot"><button class="snd" type="button"></button><button id="help" type="button">あそびかた</button><button id="quit" type="button" hidden>やめる</button></footer>
+  <footer class="foot"><button class="snd" type="button"></button><button class="gfxB" type="button"></button><button id="help" type="button">あそびかた</button><button id="quit" type="button" hidden>やめる</button></footer>
 </div>
 <div id="gacha" hidden>
   <header><button type="button" data-go="home">もどる</button><p class="purse"><i class="c"></i><b class="coins">0</b></p></header>
@@ -83,6 +83,14 @@
   </div>
   <dialog id="rate"><h2>提供割合</h2><div id="rateT"></div><form method="dialog"><button class="key">とじる</button></form></dialog>
 </div>
+<dialog id="gfx" aria-labelledby="gfxT"><h2 id="gfxT">画質の設定</h2>
+  <form method="dialog">
+    <label><input type="radio" name="gfx" value="auto"><span><b>自動（おすすめ）</b>立体のCG。重いスマホでは自動で軽くします</span></label>
+    <label><input type="radio" name="gfx" value="high"><span><b>きれい</b>いつも一番きれいなCG。電池を多く使います</span></label>
+    <label><input type="radio" name="gfx" value="light"><span><b>軽い</b>平らな絵にします。電池と通信量を抑えます</span></label>
+    <button class="key">とじる</button>
+  </form>
+</dialog>
 <dialog id="how">
   <section data-how="seesaw">
     <h2>シーソー</h2>
@@ -165,10 +173,12 @@
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
 <dialog id="adm"><form id="admF"><h2>管理者</h2><label for="admK">パスワード</label><input id="admK" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"><p id="admE" aria-live="polite"></p><button class="key">入る</button><button type="button" class="key" id="admX">やめる</button></form></dialog>
+<script type="text/game" data-src="js/cg.js?v=22"></script>
 <script type="text/game" data-src="js/core.js?v=22"></script>
 <script type="text/game" data-src="js/icons.js?v=22"></script>
 <script type="text/game" data-src="js/skins.js?v=22"></script>
 <script type="text/game" data-src="js/gacha.js?v=22"></script>
+<script type="text/game" data-src="js/seesaw3d.js?v=22"></script>
 <script type="text/game" data-src="js/seesaw.js?v=22"></script>
 <script type="text/game" data-src="js/gomoku.js?v=22"></script>
 <script type="text/game" data-src="js/goban.js?v=22"></script>
@@ -186,6 +196,7 @@
 <script type="text/game" data-src="js/desert.js?v=22"></script>
 <script type="text/game" data-src="js/play-duel.js?v=22"></script>
 <script type="text/game" data-src="js/tank.js?v=22"></script>
+<script type="text/game" data-src="js/carton3d.js?v=22"></script>
 <script type="text/game" data-src="js/carton.js?v=22"></script>
 <script type="text/game" data-src="js/play-tank.js?v=22"></script>
 <script type="text/game" data-src="js/chips.js?v=22"></script>

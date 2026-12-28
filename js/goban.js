@@ -20,7 +20,7 @@
     g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = EDGE[k]; g.lineWidth = Math.max(1, r * .06); g.stroke(); g.globalAlpha = 1;
   }
   function draw(cv, v) {
-    const r = Math.min(3, devicePixelRatio || 1), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (!w) return;
+    const r = CG.dpr(3), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (!w) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const b = Math.min(w, h), key = b + '/' + v.size; if (key !== woodKey) { woodKey = key; board(b, v.size); }
     const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.translate((w - b) / 2, (h - b) / 2); g.drawImage(wood, 0, 0);

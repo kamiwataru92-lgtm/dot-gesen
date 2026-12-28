@@ -20,6 +20,9 @@
   }
   const sb = document.querySelectorAll('.snd'), sLabel = () => sb.forEach(b => { b.textContent = snd ? '音 オン' : '音 オフ'; });
   sb.forEach(b => { b.onclick = () => { snd = !snd; mem.set('snd', snd ? '1' : '0'); sLabel(); beep(660); }; }); sLabel();
+  // 画質の設定。選んだその場で切り替わる
+  const gfx = $('gfx'), gName = { auto: '自動', high: 'きれい', light: '軽い' }, gLabel = () => document.querySelectorAll('.gfxB').forEach(b => { b.textContent = '画質 ' + gName[CG.mode]; });
+  document.querySelectorAll('.gfxB').forEach(b => { b.onclick = () => { gfx.querySelector(`[value=${CG.mode}]`).checked = true; gfx.showModal(); }; }); gfx.onchange = e => { CG.mode = e.target.value; gLabel(); beep(660); }; gLabel();
   $('help').onclick = () => $('how').showModal();
 
   // ---- パネルの部品 ----
@@ -195,11 +198,11 @@
   const games = Object.fromEntries(Object.entries(Games).map(([id, make]) => [id, make(A)]));
 
   addEventListener('dg-photo', () => { if (mode !== 'menu') view(); });
+  let drawn = 0;
   function frame() {
-    requestAnimationFrame(frame); const t = now();
+    requestAnimationFrame(frame); const t = now(); if (CG.mode === 'light' && t - drawn < .03) return; drawn = t;
     if (place === 'gacha') return GachaUI.frame(t);
     if (place === 'game') return G.frame(t);
-    if (place === 'list') games.seesaw.preview($('pv'), t);
     Hub.draw($('maze'), t);
   }
   window.SFX = beep; window.App = {

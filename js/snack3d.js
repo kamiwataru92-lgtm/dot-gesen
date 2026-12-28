@@ -1,17 +1,15 @@
 // 爆弾チップスの立体（three.js）。上から見下ろした皿を、光の反射と影つきで描く。1 = 画面の 100（全体が 4×4）
-window.Snack3D = function (K) {
-  const T = THREE, { SPOTS, rand, noise, ease, clamp, BITES, LIFT, FIT } = K, TAU = Math.PI * 2, at = c => [SPOTS[c][0] / 100 - 2, 2 - SPOTS[c][1] / 100];
-  const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' }); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
-  let lost = false; R.domElement.addEventListener('webglcontextlost', () => { lost = true; });
+window.Snack3D = K => H => {
+  const { T, env, paint } = H, { rand, noise, ease, clamp, still } = CG, { SPOTS, BITES, LIFT, FIT } = K, TAU = Math.PI * 2, at = c => [SPOTS[c][0] / 100 - 2, 2 - SPOTS[c][1] / 100];
   const scene = new T.Scene(), DIST = 11, cam = new T.PerspectiveCamera(Math.atan(2 / DIST) * 360 / Math.PI, 1, .5, 40); cam.position.set(0, 0, DIST);
-  const pm = new T.PMREMGenerator(R); scene.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; scene.environmentIntensity = .3; pm.dispose();
+  scene.environment = env; scene.environmentIntensity = .3;
   const sun = new T.DirectionalLight('#fff0d8', 2.9); sun.position.set(-4.2, 4.6, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 1, far: 18 }); sun.shadow.radius = 5; sun.shadow.bias = -.0006; sun.shadow.normalBias = .012; scene.add(sun);
   const glow = new T.PointLight('#ff4a10', 0, 12); glow.position.set(0, -2, 2.5); scene.add(glow);
-  const mesh = (geo, mat, o = {}) => { const m = new T.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; if (o.to) o.to.add(m); else scene.add(m); return m; }, paint = (n, f, srgb = true) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const mesh = (geo, mat, o = {}) => { const m = new T.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; if (o.to) o.to.add(m); else scene.add(m); return m; };
 
   // ---- 木のテーブル ----
-  const planks = (g, n, base, dark, light) => { for (let b = 0; b < 5; b++) { const y0 = b * n / 5, h = n / 5; g.save(); g.beginPath(); g.rect(0, y0, n, h); g.clip(); g.fillStyle = base[b]; g.fillRect(0, y0, n, h); const s = rand(b + 2) * n, k0 = y0 + h * (.3 + rand(b) * .4); for (let i = -40; i < 70; i++) { const y = y0 + i * h / 30; g.strokeStyle = i % 3 ? dark : light; g.globalAlpha = .1 + rand(i + b * 90) * .3; g.lineWidth = .6 + rand(i * 3 + b) * 2.6; g.beginPath(); for (let x = -10; x <= n + 10; x += 16) { const d = (x - s) / (n * .13), bump = Math.exp(-d * d) * (y > k0 ? 1 : -1) * h * .16 * Math.exp(-Math.abs(y - k0) / (h * .3)); g.lineTo(x, y + bump + noise(x / 90, i * .35 + b * 9, b) * 13); } g.stroke(); } g.globalAlpha = 1; g.restore(); g.fillStyle = '#120702'; g.fillRect(0, y0 - 2, n, 4); } };
-  const wood = paint(1024, (g, n) => planks(g, n, ['#6b3d1f', '#7a4826', '#633719', '#744323', '#6d3f20'], '#32180a', '#a06a3c')), grain = paint(512, (g, n) => planks(g, n, Array(5).fill('#a0a0a0'), '#404040', '#e0e0e0'), false);
+  const { planks } = H;
+  const wood = paint(1024, (g, n) => planks(g, n, ['#6b3d1f', '#7a4826', '#633719', '#744323', '#6d3f20'], '#32180a', '#a06a3c')), grain = paint(512, (g, n) => planks(g, n, Array(5).fill('#a0a0a0'), '#404040', '#e0e0e0'), { raw: true });
   mesh(new T.PlaneGeometry(9, 9), new T.MeshPhysicalMaterial({ map: wood, bumpMap: grain, bumpScale: 1.4, roughness: .5, clearcoat: .15, clearcoatRoughness: .4 })).position.z = -.12;
 
   // ---- 皿 ----
@@ -53,11 +51,11 @@ window.Snack3D = function (K) {
   // ---- かじった形：アルファで切り抜く ----
   const cut = document.createElement('canvas'); cut.width = cut.height = 256; const cg = cut.getContext('2d'), mask = new T.CanvasTexture(cut); let bitten = -1;
   function bite(n) { if (n === bitten) return; bitten = n; cg.fillStyle = '#fff'; cg.fillRect(0, 0, 256, 256); cg.fillStyle = '#000'; [[.95, .24], [.63, .05], [.9, .6]].slice(0, n).forEach(([x, y]) => { cg.beginPath(); cg.arc(256 * x, 256 * y, 50, 0, TAU); cg.fill(); for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; cg.beginPath(); cg.arc(256 * x + Math.cos(a) * 48, 256 * y + Math.sin(a) * 48, 15, 0, TAU); cg.fill(); } }); mask.needsUpdate = true; }
-  const held = drip(4, [[-.1, -.02, .15, .06], [-.25, .1, .04, .03], [-.03, -.24, .04, .03], [.06, .1, .03, .02]]), still = K.still; let had = null, last = '';
+  const held = drip(4, [[-.1, -.02, .15, .06], [-.25, .1, .04, .03], [-.03, -.24, .04, .03], [.06, .1, .03, .02]]); let had = null;
 
   function render(w, h, v) {
-    if (lost) return null; const e = v.eat, k = e ? ease(clamp(e.t / LIFT)) : 0, after = e && e.done ? e.t - v.end : 0, hot = e && e.done === 'hot', key = e ? '' : JSON.stringify([w, h, v.plate, v.marks, v.aim, v.sel, v.color]); if (key && key === last) return R.domElement; last = key;
-    const s = R.getSize(new T.Vector2()); if (s.x !== w || s.y !== h) { R.setSize(w, h, false); const a = w / h; cam.aspect = a; cam.fov = Math.atan(2 / DIST * (a < 1 ? 1 / a : 1)) * 360 / Math.PI; cam.updateProjectionMatrix(); }
+    const e = v.eat, k = e ? ease(clamp(e.t / LIFT)) : 0, after = e && e.done ? e.t - v.end : 0, hot = e && e.done === 'hot';
+    { const a = w / h; cam.aspect = a; cam.fov = Math.atan(2 / DIST * (a < 1 ? 1 / a : 1)) * 360 / Math.PI; cam.updateProjectionMatrix(); }
     band.color.set(v.color); halo.visible = false; halo.scale.setScalar(FIT); held.removeFromParent(); if (had && (!e || had !== chips[e.c])) { had.mat.alphaMap = null; had.mat.alphaTest = 0; had.mat.needsUpdate = true; had = null; }
     chips.forEach((c, i) => {
       const now = !!e && e.c === i, sel = !!v.sel && v.sel.includes(i), up = v.aim === i || sel; c.box.visible = now || !v.plate[i]; crumbs[i].visible = !now && !!v.plate[i]; stains[i].visible = !now && v.plate[i] === 2; marks[i].visible = !now && (sel || !!(v.marks && v.marks.includes(i)));
@@ -68,7 +66,7 @@ window.Snack3D = function (K) {
     });
     let any = false; for (let j = 0; j < 36; j++) { const b = Math.floor(j / 12), q = e ? e.t - BITES[b] : -1, a = rand(j * 3) * TAU; if (q > 0 && q < .7) { any = true; const s = (.012 + rand(j) * .025) * (1 - q / .7 * .4); D.position.set(.3 + Math.cos(a) * q * 1.1, .2 + Math.sin(a) * q * 1.1 - q * .3, 5.2 + q * .8 - q * q * 9); D.rotation.set(q * 9 + j, q * 7, j); D.scale.set(s, s, s * .5); } else { D.scale.setScalar(0); } D.updateMatrix(); fly.setMatrixAt(j, D.matrix); } fly.visible = any; fly.instanceMatrix.needsUpdate = true;
     veil.visible = k > 0; veil.material.opacity = .62 * k; veil.material.color.set(hot ? '#3a0200' : '#1a0903'); glow.intensity = hot ? 60 * clamp(after * 5) * (still.matches ? 1 : .8 + .2 * Math.sin(v.time * 23) * Math.sin(v.time * 37)) : 0;
-    R.render(scene, cam); return R.domElement;
+    return H.render(w, h, scene, cam);
   }
-  render(64, 64, { plate: Array(12).fill(0), color: '#fff', time: 0 }); last = ''; return render;
+  return { render, key: v => v.eat ? null : JSON.stringify([v.plate, v.marks, v.aim, v.sel, v.color]) };
 };

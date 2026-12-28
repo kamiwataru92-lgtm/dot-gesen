@@ -31,7 +31,7 @@ nav { display: grid; gap: 18px; width: min(100%, 290px); }
 #hub nav button[lang] { font-family: "Press Start 2P", "DotGothic16", monospace; }
 #hub button:not(:disabled):active { filter: brightness(1.6); transform: scale(.97); }
 @media (hover: hover) { #hub nav button:hover { background: color-mix(in srgb, var(--c) 30%, #000); } }
-#hub .snd, #hub .back { width: auto; min-height: 44px; padding: 0 16px; background: none; border: 0; box-shadow: none; font-size: 16px; color: var(--ye); text-shadow: 0 0 8px #ffe14a99; }
+#hub .snd, #hub .gfxB, #hub .back { width: auto; min-height: 44px; padding: 0 16px; background: none; border: 0; box-shadow: none; font-size: 16px; color: var(--ye); text-shadow: 0 0 8px #ffe14a99; }
 #hub h2 { font-size: 26px; line-height: 1.3; font-weight: 400; color: #fff; text-shadow: 0 0 8px var(--cy), 0 0 20px var(--cy); }
 #hub h2[lang] { font: 400 clamp(17px, 5.4vw, 24px)/1.4 "Press Start 2P", "DotGothic16", monospace; }
 #hub > #list { height: 100dvh; min-height: 0; width: min(100%, 980px); padding: 54px 46px 46px; gap: 4px; }
@@ -163,6 +163,11 @@ dialog::backdrop { background: #24405acc; }
 dialog h2 { font-size: 24px; line-height: 1.3; }
 dialog ul { margin: 8px 0 14px; padding-left: 1.3em; }
 dialog .key { background: #ff6b57; color: #fff; }
+#gfx { color-scheme: light; }
+#gfx label { display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 10px 12px; min-height: 64px; border: 2px solid #c8d4dd; border-radius: 14px; cursor: pointer; font-size: 14px; line-height: 1.5; }
+#gfx label:has(:checked) { border-color: #ff6b57; background: #fff1ee; } #gfx input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #ff6b57; } #gfx b { display: block; font-size: 17px; } #gfx form { margin-top: 12px; }
+@media (max-height: 420px) { #gfx { padding: 12px 18px; } #gfx h2 { font-size: 18px; } #gfx form { margin: 0; } #gfx label { margin: 6px 0; padding: 4px 12px; min-height: 54px; } }
+.foot button { white-space: nowrap; }
 #book { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 14px; text-align: center; font-size: 12px; line-height: 1.35; }
 #book canvas { width: 42px; height: 39px; margin: auto; }
 @media (max-height: 700px) { .panel { gap: 8px; padding: 6px 14px; } .code { font-size: 34px; } .key { min-height: 44px; padding: 3px 10px; } .screen { max-height: 42dvh; } #hub > main { gap: 12px; padding-block: 50px; } }

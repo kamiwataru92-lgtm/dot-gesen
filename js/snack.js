@@ -1,14 +1,12 @@
 // 爆弾チップスの絵。木のテーブルに置いた皿を、真上から見る。五目並べの石と同じく、左上から光を当てる。400×400 の中に描く
 (function () {
-  const INK = '#2a1409', COLORS = ['#e2513f', '#3d8fd6', '#eab52c', '#4fae5b'], TAU = Math.PI * 2, still = matchMedia('(prefers-reduced-motion: reduce)');
-  const rand = i => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); }, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = k => k * k * (3 - 2 * k);
+  const INK = '#2a1409', COLORS = ['#e2513f', '#3d8fd6', '#eab52c', '#4fae5b'], TAU = Math.PI * 2, still = CG.still;
+  const { rand, clamp, ease, noise, canvas } = CG;
   // 横3枚・縦4枚
   const SPOTS = Array.from({ length: 12 }, (_, i) => [200 + (i % 3 - 1) * 78, 200 + (Math.floor(i / 3) - 1.5) * 75]), FIT = .88;      // FIT: 丸い皿に収まる大きさ
   const HALF = 48 * FIT, PX = 176;      // チップス1枚の絵の大きさ（400 の中での半分の幅と、実際の画素）
-  const canvas = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
 
   // ---- チップス：反り・気泡・焼き色を1点ずつ計算する ----
-  const grid = (x, y, s) => rand(x * 1.37 + y * 57.31 + s * 13.7), noise = (x, y, s) => { const a = Math.floor(x), b = Math.floor(y), u = ease(x - a), v = ease(y - b); return (grid(a, b, s) * (1 - u) + grid(a + 1, b, s) * u) * (1 - v) + (grid(a, b + 1, s) * (1 - u) + grid(a + 1, b + 1, s) * u) * v; };
   const chips = [];
   function chip(i) {
     if (chips[i]) return chips[i]; const cv = canvas(PX), g = cv.getContext('2d'), im = g.createImageData(PX, PX), D = im.data, a = rand(i + 5) * TAU, ca = Math.cos(a), sa = Math.sin(a), p = [1, 2, 3].map(k => rand(i * 7 + k) * TAU);
@@ -60,23 +58,15 @@
     g.save(); g.translate(x, y); g.scale(s * turn, s); g.rotate(-.1 * k); g.drawImage(part, -HALF, -HALF, HALF * 2, HALF * 2); if (e.done === 'hot' && after > .11) { sauce(-12, 9, 17, e.c); sauce(-27, -8, 5, 2); sauce(8, 27, 4, 3); } g.restore();
   }
   // 炎：やわらかい光の粒を重ねる
-  const puff = canvas(64); { const p = puff.getContext('2d'), f = p.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, 'rgba(255,190,80,.95)'); f.addColorStop(.3, 'rgba(255,96,16,.6)'); f.addColorStop(.7, 'rgba(190,20,0,.18)'); f.addColorStop(1, 'rgba(120,0,0,0)'); p.fillStyle = f; p.fillRect(0, 0, 64, 64); }
+  const puff = CG.fire;
   function flames(t, k) { g.globalCompositeOperation = 'lighter'; const o = still.matches ? 3 : t; for (let i = 0; i < 90; i++) { const q = (o * (.7 + rand(i) * .6) + rand(i * 3)) % 1, x = -20 + rand(i * 7) * 440 + Math.sin(o * 4 + i) * 9 * q, y = 415 - q * (90 + rand(i * 5) * 90) * k, r = (46 - q * 34) * (.6 + rand(i * 2) * .6); g.globalAlpha = k * (1 - q) * .75; g.drawImage(puff, x - r, y - r * 1.5, r * 2, r * 3); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-  // 立体の部品は大きいので、このゲームを開いてから読み込む。使えない端末では、このファイルの絵のまま遊べる
-  let solid = null, asked = false;
-  // 動きが重い端末では画質を下げ、それでも重ければ平らな絵に戻す
-  const FINE = [1, .7, .45]; let level = 0, prev = 0, gaps = [];
-  function pace(moving) {
-    const t = performance.now(), d = t - prev; prev = moving ? t : 0; if (!moving || d > 3000) return; gaps.push(d); if (gaps.length < 7) return;
-    const mid = gaps.sort((a, b) => a - b)[3]; gaps = []; if (mid > 300 || (mid > 90 && level === FINE.length - 1)) { solid = null; console.info('3D: 重いので平らな絵にします'); } else if (mid > 45 && level < FINE.length - 1) level++;
-  }
-  function load() { if (asked) return; asked = true; const s = document.createElement('script'); s.src = 'js/vendor/three.min.js?v=188'; s.onload = () => { try { solid = Snack3D({ SPOTS, rand, noise, ease, clamp, BITES, LIFT, FIT, still }); } catch (e) { console.warn('3D', e); } }; document.head.append(s); }
+  const solid = CG.view(Snack3D({ SPOTS, BITES, LIFT, FIT }));
 
   // v: { plate, marks: 見えているデスソース, aim, sel: 塗る場所, eat: { c, t: 経った秒, done: null / 'hot' / 'safe' }, end: 結果が出る秒, text, color, time }
   function draw(cv, v) {
-    const r = Math.min(devicePixelRatio || 1, 3), w = v.fixed ? cv.width : Math.round(cv.clientWidth * r), h = v.fixed ? cv.height : Math.round(cv.clientHeight * r); if (!w || !h) return; if (!v.fixed && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
+    const r = CG.dpr(3), w = v.fixed ? cv.width : Math.round(cv.clientWidth * r), h = v.fixed ? cv.height : Math.round(cv.clientHeight * r); if (!w || !h) return; if (!v.fixed && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
     g = cv.getContext('2d'); const z = Math.min(w, h) / 400, t = v.time, e = v.eat, after = e && e.done ? e.t - v.end : 0, hot = e && e.done === 'hot', q = hot && !still.matches ? Math.max(0, 1 - after * 1.4) * 7 * z : 0, dx = Math.sin(t * 80) * q, dy = Math.cos(t * 67) * q;
-    if (!v.fixed) load(); if (solid && !v.fixed) pace(!!e); const u = FINE[level] * Math.min(1, 2 / r), pic = solid && solid(Math.round(w * u), Math.round(h * u), v);
+    const pic = v.fixed ? null : solid(w, h, r, v);
     if (pic) { g.setTransform(1, 0, 0, 1, 0, 0); const m = q ? 1.04 : 1; g.drawImage(pic, dx - w * (m - 1) / 2, dy - h * (m - 1) / 2, w * m, h * m); g.setTransform(z, 0, 0, z, (w - 400 * z) / 2, (h - 400 * z) / 2); if (hot) flames(t, clamp(after * 4)); }
     else flat(w, h, z, v, dx, dy, q, hot, after);
     if (v.text) { const k = clamp(after * 6), s = still.matches ? 1 : 1.6 - k * .6; word(v.text, 200, 332, 60 * s, hot ? '#ffe14a' : '#b9f29a'); }
@@ -99,5 +89,5 @@
     return fw.length ? fw.reduce((a, b) => f(a) + s(a) * 2 <= f(b) + s(b) * 2 ? a : b) : l.reduce((a, b) => f(a) + s(a) * 2 <= f(b) + s(b) * 2 ? a : b);
   }
   window.Snack = { draw, pick, spot, step, COLORS, BITES };
-  const pv = document.getElementById('pvChips'); if (pv) { const i = new Image(); i.onload = () => pv.getContext('2d').drawImage(i, 0, 0, pv.width, pv.height); i.src = 'icons/pv-chips.jpg?v=22'; }
+  CG.picture('pvChips', 'icons/pv-chips.jpg?v=22');
 })();
