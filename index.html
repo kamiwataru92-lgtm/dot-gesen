@@ -12,7 +12,7 @@
 <link rel="icon" id="ico" type="image/png" href="icons/0.png">
 <link rel="apple-touch-icon" id="touch" href="icons/0.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&family=Dela+Gothic+One&family=Potta+One&family=RocknRoll+One&display=swap">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body class="neon">
 <form id="lock" hidden>
@@ -144,7 +144,7 @@
   </section>
   <section data-how="tank">
     <h2>ダンボール戦車</h2>
-    <p>ダンボールの迷路で撃ち合います。3回当たると脱落で、最後の1台になれば勝ちです。</p>
+    <p>ダンボールの迷路で撃ち合います。体力は3で、弾に当たると1減ります。なくなると脱落で、最後の1台になれば勝ちです。</p>
     <ul>
       <li>画面の左側を指で押して動かすと、その向きに走ります。</li>
       <li>右側を指で押して動かすと狙いの線が出ます。指をはなすと撃ちます。真ん中に戻してからはなすと、撃ちません。</li>
@@ -152,7 +152,13 @@
       <li>弾は壁で1回だけはね返ります。はね返った弾は、自分にも当たります。</li>
       <li>弾は3発までで、約1秒に1発ずつ戻ります。</li>
       <li>ピンクの円は少しずつ縮みます。外に3秒いるたびに、1回当たったのと同じになります。次の円は、白い点線です。</li>
-      <li>右上の地図には、自分と、撃ったばかりの敵が出ます。</li>
+      <li>迷路に補給物資の箱が落ちてきます。ふれると拾えます。
+        <br>黄（弾）：持てる弾が1発ふえて、全部こめ直す。5発まで
+        <br>赤（星）：次の1発が2ダメージになる。2発分までためられる
+        <br>青（盾）：弾を1回だけふせぐ。円の外のダメージはふせげない
+        <br>緑（十字）：体力が1もどる
+        <br>紫（いなずま）：8秒間、速く走れる</li>
+      <li>右上の地図には、自分と補給物資と、撃ったばかりの敵が出ます。</li>
       <li>パソコンでは、WASDか矢印キーで走り、マウスで狙ってクリックで撃ちます。</li>
     </ul>
   </section>
@@ -172,36 +178,36 @@
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
 <dialog id="adm"><form id="admF"><h2>管理者</h2><label for="admK">パスワード</label><input id="admK" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"><p id="admE" aria-live="polite"></p><button class="key">入る</button><button type="button" class="key" id="admX">やめる</button></form></dialog>
-<script type="text/game" data-src="js/quality.js?v=23"></script>
-<script type="text/game" data-src="js/core.js?v=23"></script>
-<script type="text/game" data-src="js/icons.js?v=23"></script>
-<script type="text/game" data-src="js/skins.js?v=23"></script>
-<script type="text/game" data-src="js/gacha.js?v=23"></script>
-<script type="text/game" data-src="js/seesaw.js?v=23"></script>
-<script type="text/game" data-src="js/gomoku.js?v=23"></script>
-<script type="text/game" data-src="js/goban.js?v=23"></script>
-<script type="text/game" data-src="js/hub.js?v=23"></script>
-<script type="text/game" data-src="js/admin.js?v=23"></script>
-<script type="text/game" data-src="js/gacha-ui.js?v=23"></script>
-<script type="text/game" data-src="js/net.js?v=23"></script>
-<script type="text/game" data-src="js/p2p.js?v=23"></script>
-<script type="text/game" data-src="js/play-seesaw.js?v=23"></script>
-<script type="text/game" data-src="js/play-gomoku.js?v=23"></script>
-<script type="text/game" data-src="js/spy.js?v=23"></script>
-<script type="text/game" data-src="js/forest.js?v=23"></script>
-<script type="text/game" data-src="js/play-spy.js?v=23"></script>
-<script type="text/game" data-src="js/duel.js?v=23"></script>
-<script type="text/game" data-src="js/desert.js?v=23"></script>
-<script type="text/game" data-src="js/play-duel.js?v=23"></script>
-<script type="text/game" data-src="js/tank.js?v=23"></script>
-<script type="text/game" data-src="js/carton.js?v=23"></script>
-<script type="text/game" data-src="js/play-tank.js?v=23"></script>
-<script type="text/game" data-src="js/chips.js?v=23"></script>
-<script type="text/game" data-src="js/snack.js?v=23"></script>
-<script type="text/game" data-src="js/play-chips.js?v=23"></script>
-<script type="text/game" data-src="js/friends.js?v=23"></script>
-<script type="text/game" data-src="js/wallet.js?v=23"></script>
-<script type="text/game" data-src="js/main.js?v=23"></script>
-<script src="js/gate.js?v=23"></script>
+<script type="text/game" data-src="js/quality.js?v=24"></script>
+<script type="text/game" data-src="js/core.js?v=24"></script>
+<script type="text/game" data-src="js/icons.js?v=24"></script>
+<script type="text/game" data-src="js/skins.js?v=24"></script>
+<script type="text/game" data-src="js/gacha.js?v=24"></script>
+<script type="text/game" data-src="js/seesaw.js?v=24"></script>
+<script type="text/game" data-src="js/gomoku.js?v=24"></script>
+<script type="text/game" data-src="js/goban.js?v=24"></script>
+<script type="text/game" data-src="js/hub.js?v=24"></script>
+<script type="text/game" data-src="js/admin.js?v=24"></script>
+<script type="text/game" data-src="js/gacha-ui.js?v=24"></script>
+<script type="text/game" data-src="js/net.js?v=24"></script>
+<script type="text/game" data-src="js/p2p.js?v=24"></script>
+<script type="text/game" data-src="js/play-seesaw.js?v=24"></script>
+<script type="text/game" data-src="js/play-gomoku.js?v=24"></script>
+<script type="text/game" data-src="js/spy.js?v=24"></script>
+<script type="text/game" data-src="js/forest.js?v=24"></script>
+<script type="text/game" data-src="js/play-spy.js?v=24"></script>
+<script type="text/game" data-src="js/duel.js?v=24"></script>
+<script type="text/game" data-src="js/desert.js?v=24"></script>
+<script type="text/game" data-src="js/play-duel.js?v=24"></script>
+<script type="text/game" data-src="js/tank.js?v=24"></script>
+<script type="text/game" data-src="js/carton.js?v=24"></script>
+<script type="text/game" data-src="js/play-tank.js?v=24"></script>
+<script type="text/game" data-src="js/chips.js?v=24"></script>
+<script type="text/game" data-src="js/snack.js?v=24"></script>
+<script type="text/game" data-src="js/play-chips.js?v=24"></script>
+<script type="text/game" data-src="js/friends.js?v=24"></script>
+<script type="text/game" data-src="js/wallet.js?v=24"></script>
+<script type="text/game" data-src="js/main.js?v=24"></script>
+<script src="js/gate.js?v=24"></script>
 </body>
 </html>

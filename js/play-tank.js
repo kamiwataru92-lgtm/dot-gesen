@@ -1,6 +1,6 @@
 // ダンボール戦車の進行と操作（左で走る、右で狙って指をはなすと撃つ）
 (window.Games = window.Games || {}).tank = A => {
-  const C = Tank, { $, el, now, beep } = A, DT = 1 / 60, FULL = 34, NAMES = ['CPUポチ', 'CPUタマ', 'CPUハナ', 'CPUミケ', 'CPUクロ', 'CPUモモ', 'CPUココ', 'CPUソラ'];
+  const C = Tank, { $, el, now, beep } = A, DT = 1 / 60, FULL = 34, GOT = ['弾が1発ふえた！', '強い弾！ 次の1発は2ダメージ', 'シールド！ 弾を1回ふせぐ', '修理！ 体力が1もどった', 'スピードアップ！'], NAMES = ['CPUポチ', 'CPUタマ', 'CPUハナ', 'CPUミケ', 'CPUクロ', 'CPUモモ', 'CPUココ', 'CPUソラ'];
   const show = { w: C.make(4, Array(6).fill(true)), fx: [], cam: null };      // メニューの後ろの対戦
   let v = {}, L = null, Rr = null, keys = {}, mouse = null, acc = 0, last = 0, net = null, shots = 0, shotA = 0, tickAt = 0;
   const blank = () => ({ g: null, fx: [], note: '', noteT: 0, end: 0, cam: null, log: [], en: 0, inp: {}, sentP: 0, sentR: 0, seq: 0, gw: null, buf: [], last: null, off: null, lag: .09, seen: 0, lastN: -1, own: null, inAt: 0, inKey: '', coolT: 0, hud: '', a: null, aimT: 0, eye: -1 });
@@ -43,14 +43,16 @@
     if (e.t === 'go') { tell('スタート！', 1.1); beep(880, .3, 880, 'square', 0, .07); }
     if (e.t === 'zone') { tell('円が縮む！'); beep(520, .16, 520, 'square', 0, .07); beep(390, .3, 390, 'square', .18, .07); }
     if (e.t === 'shot') { const k = near(e); if (k > .05) bang(e.by === i ? 1 : k * .6); }
-    if (e.t === 'hit') { if (e.who === i) { beep(200, .28, 60, 'sawtooth', 0, .1); if (e.hp > 0) tell(e.by < 0 ? '円の中へ逃げて！' : e.by === i ? '自分の弾に当たった！' : '当てられた！', 1.2); if (navigator.vibrate) try { navigator.vibrate(80); } catch { /* ふるえなくても遊べる */ } } else if (e.by === i) { beep(700, .14, 1200, 'square', 0, .08); if (e.hp > 0) tell('命中！', .8); } }
+    if (e.t === 'hit') { if (e.who === i) { beep(200, .28, 60, 'sawtooth', 0, .1); if (e.hp > 0) tell(e.by < 0 ? '円の中へ逃げて！' : e.by === i ? '自分の弾に当たった！' : e.dmg > 1 ? '強い弾に当てられた！' : '当てられた！', 1.2); if (navigator.vibrate) try { navigator.vibrate(80); } catch { /* ふるえなくても遊べる */ } } else if (e.by === i) { beep(700, .14, 1200, 'square', 0, .08); if (e.hp > 0) tell(e.dmg > 1 ? '命中！ 2ダメージ' : '命中！', .8); } }
+    if (e.t === 'get') { if (e.who === i) { [660, 880, 1175].forEach((f, n) => beep(f, .1, f, 'triangle', n * .06, .1)); tell(GOT[e.k], 1.5); } else if (near(e) > .3) beep(660, .08, 880, 'triangle', 0, .04); }
+    if (e.t === 'block' && (near(e) > .1 || e.by === i)) { beep(1500, .16, 700, 'triangle', 0, .1); if (e.who === i) tell('シールドでふせいだ！', 1.1); else if (e.by === i) tell('シールドでふせがれた！', 1); }
     if (e.t === 'kill') { if (near(e) > .1 || e.who === i || e.by === i) { beep(420, .4, 45, 'sawtooth', 0, .12); beep(120, .3, 40, 'square', .05, .08); } const by = e.by < 0 ? '円' : e.by === e.who ? '自分の弾' : who(e.by); tell(e.who === i ? 'やられた… ' + me.rank + '位' : e.by === i ? who(e.who) + 'を倒した！' : by + ' → ' + who(e.who), e.who === i ? 3 : 1.8); if (e.who === i) v.eye = e.by >= 0 && e.by !== i ? e.by : 0; }
   }
   function hud(W, i, t) {
-    const me = W.p[i], z = C.zone(W.m, W.t), left = W.p.filter(p => !p.dead).length, sec = Math.ceil(z.left), k = [left, me.kills, me.ammo, me.dead, z.moving, sec, W.t < 0].join();
+    const me = W.p[i], z = C.zone(W.m, W.t), left = W.p.filter(p => !p.dead).length, sec = Math.ceil(z.left), k = [left, me.kills, me.ammo, me.max, me.pow, me.dead, z.moving, sec, W.t < 0].join();
     if (k !== v.hud) {
       v.hud = k; const b = (n, x) => { const p = el('p'); p.append(el('b', '', n), x); return p; }, c = el('p', z.moving ? 'hot' : '', W.t < 0 ? '円はあとで縮みます' : !z.left ? '円がなくなった！' : z.moving ? '円が縮んでいる　' + sec : '円が縮むまで　' + sec);
-      $('thud').replaceChildren(b(left, '台 残り'), b(me.kills, '台 倒した'), c); const a = $('taim'); a.classList.toggle('empty', !me.ammo); $('tctl').classList.toggle('out', me.dead); a.querySelector('b').dataset.n = '●'.repeat(me.ammo) + '○'.repeat(C.AMMO - me.ammo);
+      $('thud').replaceChildren(b(left, '台 残り'), b(me.kills, '台 倒した'), c); const a = $('taim'); a.classList.toggle('empty', !me.ammo); $('tctl').classList.toggle('out', me.dead); const st = Math.min(me.pow, me.ammo); a.querySelector('b').dataset.n = '★'.repeat(st) + '●'.repeat(me.ammo - st) + '○'.repeat(Math.max(0, me.max - me.ammo));
     }
     const out = !me.dead && W.t > 0 && Math.hypot(me.x - z.x, me.y - z.y) > z.r, n = A.note || (W.t < 0 ? 'よーい ' + Math.ceil(-W.t) : now() < v.noteT ? v.note : out ? '円の外！　あと' + Math.max(1, Math.ceil(C.BURN - me.burn)) : me.dead && v.eye >= 0 ? who(watch(W)) + 'を観戦中　タップで切りかえ' : '');
     $('ttell').className = out ? 'hot' : me.dead ? 'sm' : ''; if ($('ttell').textContent !== n) $('ttell').textContent = n;

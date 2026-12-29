@@ -3,6 +3,7 @@
   const R = .25, THICK = .06, SPEED = 1.5, LIFE = 3, AMMO = 3, LOAD = 1.15, COOL = .28, SAFE = 1.2;      // 戦車の半径、壁の厚さの半分、速さ、体力、弾、1発込める秒数、連射の間隔、無敵
   const SHOT = 4.8, BR = .06, REACH = 13, BURN = 3, READY = 3, LATE = .4;                                 // 弾の速さ・半径・届く長さ、円の外で1減るまで、始まる前、通信の遅れを見る上限
   const SIZES = [0, 0, 9, 11, 12, 13, 14, 15, 16], RINGS = [.72, .4, .25, .13, 0], FIRST = 25, REST = 11, SHRINK = 13;      // 台数ごとの迷路の広さ、円の大きさ（広さとの比）、縮み始め・休み・縮む秒数
+  const ITEMS = ['ammo', 'power', 'shield', 'fix', 'fast'], MOST = 5, POWER = 2, FAST = 8, QUICK = 1.45, GRAB = .42, DROP = 4;      // 補給物資の種類、弾の上限、ためられる強い弾、加速の秒数と倍率、拾える近さ、最初に届く時刻
   const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
   const rng = seed => { let r = seed | 0; return () => { r = (r + 0x6D2B79F5) | 0; let t = Math.imul(r ^ (r >>> 15), r | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const rnd = w => w.rnd(), hyp = Math.hypot, turn = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -70,7 +71,7 @@
   // 壁とほかの戦車を避けて動かす
   function drive(w, i, go, mag, dt) {
     const p = w.p[i]; if (go == null || mag <= 0) { p.mv = false; return; }
-    p.mv = true; p.x += Math.cos(go) * SPEED * mag * dt; p.y += Math.sin(go) * SPEED * mag * dt; const d = turn(go - p.b), back = Math.abs(d) > Math.PI / 2; p.b = turn(p.b + Math.max(-9 * dt, Math.min(9 * dt, back ? turn(d + Math.PI) : d))); clear(w, i);
+    if (p.fast > 0) mag *= QUICK; p.mv = true; p.x += Math.cos(go) * SPEED * mag * dt; p.y += Math.sin(go) * SPEED * mag * dt; const d = turn(go - p.b), back = Math.abs(d) > Math.PI / 2; p.b = turn(p.b + Math.max(-9 * dt, Math.min(9 * dt, back ? turn(d + Math.PI) : d))); clear(w, i);
   }
   function clear(w, i) {
     const p = w.p[i];
@@ -80,17 +81,31 @@
   }
 
   function make(seed, cpus) {
-    const m = maze(seed, cpus.length), w = { m, rnd: rng(seed), t: -READY, p: [], shots: [], ev: [], id: 0, over: false, winner: null };
-    cpus.forEach((cpu, i) => { const c = m.starts[i], x = c % m.N + .5, y = Math.floor(c / m.N) + .5, d = [0, 1, 2, 3].find(d => m.open[c] >> d & 1); w.p.push({ x, y, b: d * Math.PI / 2, a: d * Math.PI / 2, hp: LIFE, ammo: AMMO, load: 0, cool: 0, safe: 0, burn: 0, dead: false, rank: 0, kills: 0, mv: false, cpu: !!cpu, trig: 0, see: null, was: -READY, ai: { goal: -1, f: null, next: rnd(w), fire: 1 + rnd(w), seen: {}, err: 0, bank: 0 } }); });
+    const m = maze(seed, cpus.length), w = { m, rnd: rng(seed), t: -READY, p: [], shots: [], items: [], drop: DROP, ev: [], id: 0, over: false, winner: null };
+    cpus.forEach((cpu, i) => { const c = m.starts[i], x = c % m.N + .5, y = Math.floor(c / m.N) + .5, d = [0, 1, 2, 3].find(d => m.open[c] >> d & 1); w.p.push({ x, y, b: d * Math.PI / 2, a: d * Math.PI / 2, hp: LIFE, ammo: AMMO, max: AMMO, pow: 0, shield: 0, fast: 0, load: 0, cool: 0, safe: 0, burn: 0, dead: false, rank: 0, kills: 0, mv: false, cpu: !!cpu, trig: 0, see: null, was: -READY, ai: { goal: -1, f: null, next: rnd(w), fire: 1 + rnd(w), seen: {}, err: 0, bank: 0 } }); });
     return w;
   }
   const ev = (w, t, o) => w.ev.push(Object.assign({ t }, o)), alive = w => w.p.filter(p => !p.dead);
   function fire(w, i, a) {
-    const p = w.p[i]; if (w.over || w.t < 0 || p.dead || p.cool > 0 || p.ammo < 1) return false; p.ammo--; p.cool = COOL; p.a = a;
-    w.shots.push({ id: ++w.id, by: i, x: p.x, y: p.y, a, t0: w.t, path: path(w.m, p.x, p.y, a), end: null }); ev(w, 'shot', { by: i, x: p.x, y: p.y, a }); return true;
+    const p = w.p[i]; if (w.over || w.t < 0 || p.dead || p.cool > 0 || p.ammo < 1) return false; p.ammo--; p.cool = COOL; p.a = a; const pow = p.pow > 0 ? 1 : 0; p.pow -= pow;
+    w.shots.push({ id: ++w.id, by: i, x: p.x, y: p.y, a, pow, t0: w.t, path: path(w.m, p.x, p.y, a), end: null }); ev(w, 'shot', { by: i, x: p.x, y: p.y, a, pow }); return true;
   }
-  function hurt(w, i, by) {
-    const p = w.p[i]; p.hp--; p.safe = SAFE; ev(w, 'hit', { who: i, by, hp: p.hp, x: p.x, y: p.y }); if (p.hp > 0) return;
+  // ---- 補給物資 ----
+  // 拾って得をするか。得をしない物は、拾わずに残しておく
+  const useful = (p, k) => [p.max < MOST, p.pow < POWER, !p.shield, p.hp < LIFE, p.fast < 1][k];
+  function take(p, k) { if (k === 0) { p.max++; p.ammo = p.max; p.load = 0; } if (k === 1) p.pow++; if (k === 2) p.shield = 1; if (k === 3) p.hp++; if (k === 4) p.fast = FAST; }
+  // 次の円の中で、戦車やほかの物資から離れたマスに落とす
+  function supply(w) {
+    const m = w.m, n = zone(m, w.t).next, c = []; if (n.r < .8) return;
+    for (let i = 0; i < m.N * m.N; i++) { const x = i % m.N + .5, y = Math.floor(i / m.N) + .5; if (hyp(x - n.x, y - n.y) < n.r - .3 && !w.p.some(p => !p.dead && hyp(p.x - x, p.y - y) < 1.6) && !w.items.some(q => hyp(q.x - x, q.y - y) < 2.2)) c.push([x, y]); }
+    if (!c.length) return; const [x, y] = c[Math.floor(rnd(w) * c.length)], k = [0, 0, 0, 1, 1, 2, 2, 3, 4, 4][Math.floor(rnd(w) * 10)]; w.items.push({ id: ++w.id, k, x, y }); ev(w, 'drop', { x, y, k });
+  }
+  function supplies(w, z) {
+    const n = alive(w).length, most = Math.ceil(n / 2) + 1; if (w.t >= w.drop) { for (let k = w.drop === DROP ? most - 1 : 1; k > 0 && w.items.length < most; k--) supply(w); w.drop = w.t + 4 + 8 / n; }
+    w.items = w.items.filter(q => { if (hyp(q.x - z.x, q.y - z.y) > z.r) return false; let b = -1, bd = GRAB; w.p.forEach((p, i) => { const d = hyp(p.x - q.x, p.y - q.y); if (!p.dead && d < bd && useful(p, q.k)) { b = i; bd = d; } }); if (b < 0) return true; take(w.p[b], q.k); ev(w, 'get', { who: b, k: q.k, x: q.x, y: q.y }); return false; });
+  }
+  function hurt(w, i, by, dmg = 1) {
+    const p = w.p[i]; p.safe = SAFE; if (by >= 0 && p.shield) { p.shield = 0; return ev(w, 'block', { who: i, by, x: p.x, y: p.y }); } p.hp = Math.max(0, p.hp - dmg); ev(w, 'hit', { who: i, by, hp: p.hp, dmg, x: p.x, y: p.y }); if (p.hp > 0) return;
     p.rank = alive(w).length; p.dead = true; p.mv = false; if (by >= 0 && by !== i) w.p[by].kills++; ev(w, 'kill', { who: i, by, x: p.x, y: p.y });
   }
 
@@ -100,16 +115,19 @@
     let foe = null, fd = 1e9; w.p.forEach((q, j) => { if (j === i || q.dead) return; const d = hyp(q.x - p.x, q.y - p.y); if (d < fd && d < 4.8 && sees(m, p, q)) { foe = q; fd = d; } });
     a.next -= dt; a.fire -= dt; a.sight = foe ? (a.sight || 0) + dt : 0;
     // 当てられたら、しばらく離れた所へ逃げる
-    if (p.hp < (a.hp || LIFE)) { a.hp = p.hp; a.run = 3 + rnd(w) * 2; a.next = 0; } if (a.run > 0) a.run -= dt;
+    if (p.hp > a.hp) a.hp = p.hp; if (p.hp < (a.hp || LIFE)) { a.hp = p.hp; a.run = 3 + rnd(w) * 2; a.next = 0; } if (a.run > 0) a.run -= dt;
     if (a.next <= 0) {
-      a.next = .5 + rnd(w) * .6; const n = z.next, dn = hyp(p.x - n.x, p.y - n.y), out = hyp(p.x - z.x, p.y - z.y) > z.r - .6 || ((z.moving || z.left < 7) && dn > Math.max(.4, n.r - .7));
+      a.next = .5 + rnd(w) * .6; a.grab = false; const n = z.next, dn = hyp(p.x - n.x, p.y - n.y), out = hyp(p.x - z.x, p.y - z.y) > z.r - .6 || ((z.moving || z.left < 7) && dn > Math.max(.4, n.r - .7));
+      // 近くの補給物資を取りに行く。敵が目の前にいるときは、あまり行かない
+      let box = null; if (!out && w.items.length && rnd(w) < (foe ? .35 : .85)) { const f = field(m, here); let bd = 7; w.items.forEach(q => { const d = f[cell(q)]; if (d < bd && useful(p, q.k)) { box = q; bd = d; } }); }
       if (out) a.goal = cell(n.r > 0 ? { x: n.x + (rnd(w) - .5) * n.r, y: n.y + (rnd(w) - .5) * n.r } : n);
+      else if (box) { a.goal = cell(box); a.grab = true; }
       else if (a.run > 0) { if (a.next2 !== p.hp) { a.next2 = p.hp; const f = field(m, here), far = []; f.forEach((d, c) => { if (d > 4 && d < 9 && (!foe || hyp(c % N + .5 - foe.x, Math.floor(c / N) + .5 - foe.y) > fd + 1)) far.push(c); }); if (far.length) a.goal = far[Math.floor(rnd(w) * far.length)]; } }
       else { const f = field(m, here); let b = null, bd = 1e9; w.p.forEach((q, j) => { if (j !== i && !q.dead && f[cell(q)] < bd) { b = q; bd = f[cell(q)]; } }); if (b && bd < 6 && rnd(w) < .55) { const c = cell(b); a.goal = bd <= 2 ? here : c; if (bd <= 2) { const w4 = [0, 1, 2, 3].filter(d => m.open[here] >> d & 1), d = w4[Math.floor(rnd(w) * w4.length)]; a.goal = here + DX[d] + DY[d] * N; } } else if (a.goal < 0 || a.goal === here) a.goal = Math.floor(rnd(w) * N * N); }
       a.f = field(m, a.goal); a.err = (rnd(w) + rnd(w) - 1) * .6;
-      a.bank = null; if (!foe && p.ammo === AMMO && rnd(w) < .3) for (let k = 0; k < 8 && a.bank == null; k++) { const g = rnd(w) * 6.283, q = path(m, p.x, p.y, g), s = q.segs[1]; if (s && w.p.some((e, j) => j !== i && !e.dead && hyp(e.x - p.x, e.y - p.y) < 4.5 && close(s, e) < .3) && close(s, p) > .6) a.bank = g; }      // 壁にはね返して当たる向き
+      a.bank = null; if (!foe && p.ammo === p.max && rnd(w) < .3) for (let k = 0; k < 8 && a.bank == null; k++) { const g = rnd(w) * 6.283, q = path(m, p.x, p.y, g), s = q.segs[1]; if (s && w.p.some((e, j) => j !== i && !e.dead && hyp(e.x - p.x, e.y - p.y) < 4.5 && close(s, e) < .3) && close(s, p) > .6) a.bank = g; }      // 壁にはね返して当たる向き
     }
-    if (a.f && (a.goal !== here || z.next.r === 0)) { let c = here; for (let d = 0; d < 4; d++) if (m.open[here] >> d & 1) { const e = here + DX[d] + DY[d] * N; if (a.f[e] < a.f[c]) c = e; } const x = c % N + .5, y = Math.floor(c / N) + .5; if (hyp(x - p.x, y - p.y) > .12) o.go = Math.atan2(y - p.y, x - p.x); }
+    if (a.f && (a.goal !== here || a.grab || z.next.r === 0)) { let c = here; for (let d = 0; d < 4; d++) if (m.open[here] >> d & 1) { const e = here + DX[d] + DY[d] * N; if (a.f[e] < a.f[c]) c = e; } const x = c % N + .5, y = Math.floor(c / N) + .5; if (hyp(x - p.x, y - p.y) > .12) o.go = Math.atan2(y - p.y, x - p.x); }
     for (const s of w.shots) {
       if (s.end != null) continue; const at = (w.t - s.t0) * SHOT; if (at > s.path.len || hyp(s.x - p.x, s.y - p.y) > 9) continue; let near = null; for (let k = 1; k < 6; k++) { const q = spot(s.path, Math.min(s.path.len, at + k * .55)); if ((s.by !== i || q.back) && hyp(q.x - p.x, q.y - p.y) < .5) { near = q; break; } }
       if (!near) continue; if (a.seen[s.id] == null) a.seen[s.id] = rnd(w) < .7; if (!a.seen[s.id]) continue; const side = (p.x - near.x) * -near.dy + (p.y - near.y) * near.dx >= 0 ? 1 : -1, g = Math.atan2(near.dx * side, -near.dy * side); o.go = ray(m, p.x, p.y, Math.cos(g), Math.sin(g), R * .9).d > .3 ? g : g + Math.PI; break;
@@ -127,13 +145,14 @@
       if (p.dead) return; const x = p.x, y = p.y, o = (w.t < 0 ? !p.cpu && input[i] && { a: input[i].a } : p.cpu ? think(w, i, dt) : input[i]) || {};
       if (Number.isFinite(o.x)) { const dx = o.x - p.x, dy = o.y - p.y, d = hyp(dx, dy), k = d ? Math.min(1, SPEED * 3 * dt / d) : 0; p.x += dx * k; p.y += dy * k; p.mv = d > .005; p.b = o.b; } else drive(w, i, o.go, o.mag == null ? 1 : o.mag, dt);
       if (p.mv) p.dir = Math.atan2(p.y - y, p.x - x); if (Number.isFinite(o.a) && !p.cpu) p.a = o.a;
-      p.cool -= dt; if (p.safe > 0) p.safe -= dt; if (p.ammo < AMMO) { p.load += dt; if (p.load >= LOAD) { p.load = 0; p.ammo++; } }
+      p.cool -= dt; if (p.safe > 0) p.safe -= dt; if (p.fast > 0) p.fast -= dt; if (p.ammo < p.max) { p.load += dt; if (p.load >= LOAD) { p.load = 0; p.ammo++; } }
       if (o.fire) { p.trig = .3; p.fa = o.fa; } if (p.trig > 0) { p.trig -= dt; if (fire(w, i, p.fa)) p.trig = 0; }
     });
+    if (w.t >= 0) supplies(w, z);
     // 弾が当たったか。オンラインの相手は、その人の画面で見えている時刻（see）で決める
     w.p.forEach((p, i) => {
       const now = p.see == null ? w.t : Math.max(w.t - LATE, Math.min(w.t, p.see)), from = Math.min(p.was, now); p.was = Math.max(p.was, now); if (p.dead || now <= from) return;
-      for (const s of w.shots) { if (s.end != null || p.dead) continue; const a = Math.max(0, (from - s.t0) * SHOT), b = Math.min(s.path.len, (now - s.t0) * SHOT); for (let d = a + .06; d < b + .06; d += .06) { const q = spot(s.path, Math.min(d, b)); if ((s.by === i && !q.back) || hyp(q.x - p.x, q.y - p.y) > R + BR) continue; s.end = s.t0 + Math.min(d, b) / SHOT; if (p.safe <= 0) hurt(w, i, s.by); break; } }
+      for (const s of w.shots) { if (s.end != null || p.dead) continue; const a = Math.max(0, (from - s.t0) * SHOT), b = Math.min(s.path.len, (now - s.t0) * SHOT); for (let d = a + .06; d < b + .06; d += .06) { const q = spot(s.path, Math.min(d, b)); if ((s.by === i && !q.back) || hyp(q.x - p.x, q.y - p.y) > R + BR) continue; s.end = s.t0 + Math.min(d, b) / SHOT; if (p.safe <= 0) hurt(w, i, s.by, s.pow ? 2 : 1); break; } }
     });
     w.shots = w.shots.filter(s => w.t < (s.end != null ? s.end : s.t0 + s.path.len / SHOT) + LATE + .2);
     // 円の外。残り全員が同時に倒れるときは、1台だけ残す
@@ -144,17 +163,17 @@
 
   // ---- オンライン：部屋を作った人が計算し、今の様子を送る。迷路は種から同じものを作るので送らない ----
   const r2 = (x, n = 100) => Math.round(x * n) / n;
-  const pack = (w, log) => ({ T: r2(w.t, 1000), o: w.over ? 1 : 0, p: w.p.map(p => [r2(p.x), r2(p.y), r2(p.b), r2(p.a), p.hp, p.ammo, r2(Math.max(0, p.safe)), r2(p.burn), p.kills, p.rank, p.mv ? 1 : 0]), s: w.shots.map(s => [s.id, s.by, r2(s.x, 1000), r2(s.y, 1000), r2(s.a, 1000), r2(s.t0, 1000), s.end == null ? 0 : r2(s.end, 1000)]), e: log });
+  const pack = (w, log) => ({ T: r2(w.t, 1000), o: w.over ? 1 : 0, p: w.p.map(p => [r2(p.x), r2(p.y), r2(p.b), r2(p.a), p.hp, p.ammo, r2(Math.max(0, p.safe)), r2(p.burn), p.kills, p.rank, p.mv ? 1 : 0, p.max, p.pow, p.shield, r2(Math.max(0, p.fast))]), i: w.items.map(q => [q.id, q.k, q.x, q.y]), s: w.shots.map(s => [s.id, s.by, r2(s.x, 1000), r2(s.y, 1000), r2(s.a, 1000), r2(s.t0, 1000), s.end == null ? 0 : r2(s.end, 1000), s.pow]), e: log });
   const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
-  const okPack = (m, n) => Number.isFinite(m.T) && Array.isArray(m.p) && m.p.length === n && m.p.every(p => nums(p, 11)) && Array.isArray(m.s) && m.s.length < 99 && m.s.every(s => nums(s, 7) && s[1] >= 0 && s[1] < n) && Array.isArray(m.e);
+  const okPack = (m, n) => Number.isFinite(m.T) && Array.isArray(m.p) && m.p.length === n && m.p.every(p => nums(p, 15)) && Array.isArray(m.i) && m.i.length < 20 && m.i.every(q => nums(q, 4) && !!ITEMS[q[1]]) && Array.isArray(m.s) && m.s.length < 99 && m.s.every(s => nums(s, 8) && s[1] >= 0 && s[1] < n) && Array.isArray(m.e);
   function unpack(w, m) {
-    w.t = m.T; w.over = !!m.o; m.p.forEach((a, i) => { const [x, y, b, t, hp, ammo, safe, burn, kills, rank, mv] = a; Object.assign(w.p[i], { x, y, b, a: t, hp, ammo, safe, burn, kills, rank, mv: !!mv, dead: hp <= 0 }); });
-    const old = new Map(w.shots.map(s => [s.id, s])); w.shots = m.s.map(([id, by, x, y, a, t0, end]) => { const s = old.get(id) || { id, by, x, y, a, t0, path: path(w.m, x, y, a) }; s.end = end || null; return s; }); return w;
+    w.t = m.T; w.over = !!m.o; m.p.forEach((a, i) => { const [x, y, b, t, hp, ammo, safe, burn, kills, rank, mv, max, pow, shield, fast] = a; Object.assign(w.p[i], { x, y, b, a: t, hp, ammo, safe, burn, kills, rank, mv: !!mv, max, pow, shield, fast, dead: hp <= 0 }); }); w.items = m.i.map(([id, k, x, y]) => ({ id, k, x, y }));
+    const old = new Map(w.shots.map(s => [s.id, s])); w.shots = m.s.map(([id, by, x, y, a, t0, end, pow]) => { const s = old.get(id) || { id, by, x, y, a, t0, pow, path: path(w.m, x, y, a) }; s.end = end || null; return s; }); return w;
   }
 
   // ほかのゲームと同じ形の入口。bots: 足りない分を CPU で埋めて、この台数にする
   const fresh = () => ({ phase: 'lobby', players: [], items: [], last: null, winner: null, turn: 0, tk: 0, seed: 1, bots: 0 });
   function start(s, seed) { const ids = s.players.slice(0, 8).map(p => p.id), n = Math.max(2, ids.length, Math.min(8, s.bots || 0)); return Object.assign(s, { phase: 'play', seed, items: [], winner: null, turn: 0, tk: s.tk + 1, res: null, ids, n, w: make(seed, Array.from({ length: n }, (_, i) => !s.players[i] || !!s.players[i].cpu)) }); }
-  root.Tank = { R, THICK, SPEED, LIFE, AMMO, SHOT, BURN, READY, COOL, FIRST, SIZES, maze, field, zone, ray, path, spot, sees, drive, make, step, fire, pack, unpack, okPack, turn, alive: () => 8, nextTurn: s => s.turn, move: () => false, start, fresh };
+  root.Tank = { ITEMS, MOST, FAST, GRAB, useful, take, R, THICK, SPEED, LIFE, AMMO, SHOT, BURN, READY, COOL, FIRST, SIZES, maze, field, zone, ray, path, spot, sees, drive, make, step, fire, pack, unpack, okPack, turn, alive: () => 8, nextTurn: s => s.turn, move: () => false, start, fresh };
   if (typeof module !== 'undefined') module.exports = root.Tank;
 })(typeof window !== 'undefined' ? window : globalThis);
