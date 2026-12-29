@@ -58,9 +58,16 @@
     g = old;
   }
   const mark = (t, x, y, c, size = 13) => { g.font = `400 ${size}px "Yusei Magic","Hiragino Maru Gothic ProN",sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
+  // 動物は線が多いので、歩きの16コマを一度だけ描いて使い回す
+  const pics = new Map(), STEPS = 16, TAU = Math.PI * 2; let size = 0;
+  function stamp(sp, step, spy, z) {
+    if (size !== z) { size = z; pics.clear(); } const n = step ? 1 + Math.round(step % TAU / TAU * STEPS) % STEPS : 0, k = n + STEPS * 2 * (sp * 2 + (spy ? 1 : 0)); let c = pics.get(k);
+    if (!c) { c = document.createElement('canvas'); c.width = Math.ceil(64 * z); c.height = Math.ceil(80 * z); const old = g; g = c.getContext('2d'); g.scale(z, z); g.translate(32, 68); animal(sp, n && ((n - 1) / STEPS * TAU || TAU), spy); g = old; pics.set(k, c); }
+    g.drawImage(c, -32, -68, c.width / z, c.height / z);
+  }
   /* v: { w, me, time, fx, aim, camera:{x,y} } me が null なら見るだけ */
   function draw(cv, v) {
-    const r = CG.dpr(2), W = Math.round(cv.clientWidth * r), H = Math.round(cv.clientHeight * r); if (!W) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const r = Quality.dpr(), W = Math.round(cv.clientWidth * r), H = Math.round(cv.clientHeight * r); if (!W) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     g = cv.getContext('2d'); const z = Math.max(Math.sqrt(W * H / (v.area || 300000)), Math.max(W, H) / (Z + M * 2 - 20)), w = v.w; if (!land || Math.abs(scale - Math.min(z, 2.4)) > .01) ground(Math.min(z, 2.4));
     const half = [W / z / 2, H / z / 2], lim = (c, h) => Math.max(h - M + 6, Math.min(Z + M - 6 - h, c)), cx = lim(v.camera.x, half[0]), cy = lim(v.camera.y, half[1]);
     g.setTransform(z, 0, 0, z, W / 2 - cx * z, H / 2 - cy * z); g.drawImage(land, -M, -M, Z + M * 2, Z + M * 2);
@@ -68,8 +75,8 @@
     const me = v.me == null ? null : w.p[v.me], my = me && w.a[me.a], s = me && me.ms && Spy.SPOTS[me.ms.s];
     if (s) { g.setLineDash([10, 8]); g.lineDashOffset = -v.time * 20; g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.arc(s.x, s.y, Spy.SPOT_R, 0, 7); g.stroke(); g.strokeStyle = '#e63950'; g.lineWidth = 4; g.stroke(); g.setLineDash([]); }
     if (my && !me.out) { g.fillStyle = '#ffffff70'; g.save(); g.translate(my.x, my.y - 4); g.rotate(my.dir); g.beginPath(); g.moveTo(18, -7); g.lineTo(34, 0); g.lineTo(18, 7); g.fill(); g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(my.x, my.y, 17, 8, 0, 0, 7); g.stroke(); }
-    w.a.filter(a => !a.gone).sort((a, b) => a.y - b.y).forEach(a => {
-      const bare = a.who >= 0 && Spy.bare(w, a.who); g.save(); g.translate(a.x, a.y); if (Math.cos(a.dir) > 0) g.scale(-1, 1); animal(a.sp, a.mv ? v.time * 11 + a.id : 0, bare); g.restore();
+    w.a.filter(a => !a.gone && Math.abs(a.x - cx) < half[0] + 40 && a.y > cy - half[1] - 20 && a.y < cy + half[1] + 80).sort((a, b) => a.y - b.y).forEach(a => {
+      const bare = a.who >= 0 && Spy.bare(w, a.who); g.save(); g.translate(a.x, a.y); if (Math.cos(a.dir) > 0) g.scale(-1, 1); stamp(a.sp, a.mv ? v.time * 11 + a.id : 0, bare, z); g.restore();
       if (bare) mark('スパイ！', a.x, a.y - 60 - Math.abs(Math.sin(v.time * 6)) * 4, '#e63950');
     });
     if (v.aim) { const a = v.aim; g.strokeStyle = '#e63950'; g.lineWidth = 2.5; g.beginPath(); g.arc(a.x, a.y - 16, 25, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { const q = i * Math.PI / 2; line('#e63950', 2.5, [a.x + Math.cos(q) * 19, a.y - 16 + Math.sin(q) * 19], [a.x + Math.cos(q) * 30, a.y - 16 + Math.sin(q) * 30]); } }

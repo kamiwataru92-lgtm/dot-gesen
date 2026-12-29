@@ -12,7 +12,7 @@
 <link rel="icon" id="ico" type="image/png" href="icons/0.png">
 <link rel="apple-touch-icon" id="touch" href="icons/0.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&family=Dela+Gothic+One&family=Potta+One&family=RocknRoll+One&display=swap">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body class="neon">
 <form id="lock" hidden>
@@ -85,9 +85,8 @@
 </div>
 <dialog id="gfx" aria-labelledby="gfxT"><h2 id="gfxT">画質の設定</h2>
   <form method="dialog">
-    <label><input type="radio" name="gfx" value="auto"><span><b>自動（おすすめ）</b>立体のCG。重いスマホでは自動で軽くします</span></label>
-    <label><input type="radio" name="gfx" value="high"><span><b>きれい</b>いつも一番きれいなCG。電池を多く使います</span></label>
-    <label><input type="radio" name="gfx" value="light"><span><b>軽い</b>平らな絵にします。電池と通信量を抑えます</span></label>
+    <label><input type="radio" name="gfx" value="normal"><span><b>ふつう</b>くっきり表示。1秒60コマまで</span></label>
+    <label><input type="radio" name="gfx" value="light"><span><b>軽い</b>少し粗い表示。1秒30コマまでで、電池を抑えます</span></label>
     <button class="key">とじる</button>
   </form>
 </dialog>
@@ -173,39 +172,36 @@
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
 <dialog id="adm"><form id="admF"><h2>管理者</h2><label for="admK">パスワード</label><input id="admK" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"><p id="admE" aria-live="polite"></p><button class="key">入る</button><button type="button" class="key" id="admX">やめる</button></form></dialog>
-<script type="text/game" data-src="js/cg.js?v=22"></script>
-<script type="text/game" data-src="js/core.js?v=22"></script>
-<script type="text/game" data-src="js/icons.js?v=22"></script>
-<script type="text/game" data-src="js/skins.js?v=22"></script>
-<script type="text/game" data-src="js/gacha.js?v=22"></script>
-<script type="text/game" data-src="js/seesaw3d.js?v=22"></script>
-<script type="text/game" data-src="js/seesaw.js?v=22"></script>
-<script type="text/game" data-src="js/gomoku.js?v=22"></script>
-<script type="text/game" data-src="js/goban.js?v=22"></script>
-<script type="text/game" data-src="js/hub.js?v=22"></script>
-<script type="text/game" data-src="js/admin.js?v=22"></script>
-<script type="text/game" data-src="js/gacha-ui.js?v=22"></script>
-<script type="text/game" data-src="js/net.js?v=22"></script>
-<script type="text/game" data-src="js/p2p.js?v=22"></script>
-<script type="text/game" data-src="js/play-seesaw.js?v=22"></script>
-<script type="text/game" data-src="js/play-gomoku.js?v=22"></script>
-<script type="text/game" data-src="js/spy.js?v=22"></script>
-<script type="text/game" data-src="js/forest.js?v=22"></script>
-<script type="text/game" data-src="js/play-spy.js?v=22"></script>
-<script type="text/game" data-src="js/duel.js?v=22"></script>
-<script type="text/game" data-src="js/desert.js?v=22"></script>
-<script type="text/game" data-src="js/play-duel.js?v=22"></script>
-<script type="text/game" data-src="js/tank.js?v=22"></script>
-<script type="text/game" data-src="js/carton3d.js?v=22"></script>
-<script type="text/game" data-src="js/carton.js?v=22"></script>
-<script type="text/game" data-src="js/play-tank.js?v=22"></script>
-<script type="text/game" data-src="js/chips.js?v=22"></script>
-<script type="text/game" data-src="js/snack3d.js?v=22"></script>
-<script type="text/game" data-src="js/snack.js?v=22"></script>
-<script type="text/game" data-src="js/play-chips.js?v=22"></script>
-<script type="text/game" data-src="js/friends.js?v=22"></script>
-<script type="text/game" data-src="js/wallet.js?v=22"></script>
-<script type="text/game" data-src="js/main.js?v=22"></script>
-<script src="js/gate.js?v=22"></script>
+<script type="text/game" data-src="js/quality.js?v=23"></script>
+<script type="text/game" data-src="js/core.js?v=23"></script>
+<script type="text/game" data-src="js/icons.js?v=23"></script>
+<script type="text/game" data-src="js/skins.js?v=23"></script>
+<script type="text/game" data-src="js/gacha.js?v=23"></script>
+<script type="text/game" data-src="js/seesaw.js?v=23"></script>
+<script type="text/game" data-src="js/gomoku.js?v=23"></script>
+<script type="text/game" data-src="js/goban.js?v=23"></script>
+<script type="text/game" data-src="js/hub.js?v=23"></script>
+<script type="text/game" data-src="js/admin.js?v=23"></script>
+<script type="text/game" data-src="js/gacha-ui.js?v=23"></script>
+<script type="text/game" data-src="js/net.js?v=23"></script>
+<script type="text/game" data-src="js/p2p.js?v=23"></script>
+<script type="text/game" data-src="js/play-seesaw.js?v=23"></script>
+<script type="text/game" data-src="js/play-gomoku.js?v=23"></script>
+<script type="text/game" data-src="js/spy.js?v=23"></script>
+<script type="text/game" data-src="js/forest.js?v=23"></script>
+<script type="text/game" data-src="js/play-spy.js?v=23"></script>
+<script type="text/game" data-src="js/duel.js?v=23"></script>
+<script type="text/game" data-src="js/desert.js?v=23"></script>
+<script type="text/game" data-src="js/play-duel.js?v=23"></script>
+<script type="text/game" data-src="js/tank.js?v=23"></script>
+<script type="text/game" data-src="js/carton.js?v=23"></script>
+<script type="text/game" data-src="js/play-tank.js?v=23"></script>
+<script type="text/game" data-src="js/chips.js?v=23"></script>
+<script type="text/game" data-src="js/snack.js?v=23"></script>
+<script type="text/game" data-src="js/play-chips.js?v=23"></script>
+<script type="text/game" data-src="js/friends.js?v=23"></script>
+<script type="text/game" data-src="js/wallet.js?v=23"></script>
+<script type="text/game" data-src="js/main.js?v=23"></script>
+<script src="js/gate.js?v=23"></script>
 </body>
 </html>
