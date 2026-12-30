@@ -8,7 +8,7 @@
   // ほかのタブで増減したら合わせる
   const load = () => { try { const o = localStorage.getItem(KEY); if (o) S = read(JSON.parse(o)); } catch { /* 今の値のまま */ } };
   const coins = () => document.querySelectorAll('.coins').forEach(e => { e.textContent = Admin.on ? '∞' : S.coin.toLocaleString('ja-JP'); });
-  const BASE = [...Core.KINDS.map(() => '無地'), 'G'], RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff', EPIC: '#ff5a3c', LEGENDARY: '#8ff4ff', MYTHIC: '#fff', USSR: '#ff2a1f', GOAT: '#ffd23f' }, top2 = r => G.TOP.includes(r);
+  const BASE = 'G', RC = { R: '#2ee6ff', SR: '#ffe14a', SSR: '#ff3d9a', UR: '#fff', EPIC: '#ff5a3c', LEGENDARY: '#8ff4ff', MYTHIC: '#fff', USSR: '#ff2a1f', GOAT: '#ffd23f' }, top2 = r => G.TOP.includes(r);
   // UR より上の演出：[光の色, ふるえる長さ, 音の数, 紙ふぶき]
   const FX = { GOAT: [['#ffd23f', '#ffffff'], 3.2, 28, 170], USSR: [['#e01010', '#ffe14a'], 3.6, 31, 180], UR: [['#fff', '#ffe14a'], 1.9, 16, 70], EPIC: [['#ff5a3c', '#ffd23f'], 2.3, 19, 90], LEGENDARY: [['#8ff4ff', '#4a7dff'], 2.7, 23, 120], MYTHIC: [['#ff3d9a', '#ffe14a', '#2ee6ff', '#5cf59a', '#c77bff'], 3.6, 31, 180] };
   const hue = (t, i = 0) => `hsl(${(t * 90 + i * 40) % 360} 95% 62%)`;
@@ -32,14 +32,14 @@
   const redraw = () => { const y = scrollY; book(); scrollTo(0, y); };
   function book() {
     load(); $('gTop').hidden = true; $('gBook').hidden = false; scrollTo(0, 0); $('gotN').textContent = G.PRIZES.filter(p => S.own[p.id]).length + ' / ' + G.PRIZES.filter(known).length;
-    $('shelf').replaceChildren(...[5, 'app', 0, 1, 2, 3, 4].map(sec => {
-      const w = mk('section'), d = mk('div'), app = sec === 'app', k = app ? 5 : sec, on = app ? S.app : S.eq[k];
-      [{ k, n: 0, name: BASE[k] }, ...G.PRIZES.filter(p => p.k === k && known(p) && (k !== 5 || G.canApp(p.n) === app))].forEach(p => {
+    $('shelf').replaceChildren(...[false, true].map(app => {
+      const k = 5, w = mk('section'), d = mk('div'), on = app ? S.app : S.eq[k];
+      [{ k, n: 0, name: BASE }, ...G.PRIZES.filter(p => known(p) && G.canApp(p.n) === app)].forEach(p => {
         const has = p.n === 0 || !!S.own[p.id], b = card(p, { has, tap: true, n: G.look(S, k, p.n) }); b.disabled = !has; if (on === p.n) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
-        b.onclick = () => { load(); if (app) S.app = p.n; else S.eq[k] = p.n; save(); if (k === 5) Icons.apply(S.app); SFX(660, .07, 990); redraw(); }; d.append(b);
+        b.onclick = () => { load(); if (app) S.app = p.n; else S.eq[k] = p.n; save(); Icons.apply(S.app); SFX(660, .07, 990); redraw(); }; d.append(b);
       });
-      w.append(mk('h3', '', app ? 'アプリアイコン' : k === 5 ? 'プレイヤーアイコン' : '重さ' + (k + 1) + 'の重り'));
-      if (k === 5) w.append(mk('p', '', app ? 'スマホのホーム画面に追加したときのアイコンです。変えたあとに追加し直すと変わります。先にガチャの画面でログインして、コインと景品を保存してください。' : 'オンライン対戦で、名前の横に出ます。'));
+      w.append(mk('h3', '', app ? 'アプリアイコン' : 'プレイヤーアイコン'));
+      w.append(mk('p', '', app ? 'スマホのホーム画面に追加したときのアイコンです。変えたあとに追加し直すと変わります。先にガチャの画面でログインして、コインと景品を保存してください。' : 'オンライン対戦で、名前の横に出ます。'));
       d.className = 'cards'; w.append(d); return w;
     }));
   }
@@ -102,7 +102,7 @@
     [[-9, 0], [-3.5, 1], [2.5, 2], [8.5, 0], [-6.5, 2], [0, 0], [6, 1]].forEach(([x, c], i) => { const y = (i > 3 ? -32.5 : -27.5) - Math.max(0, Math.sin(t * 4 + i * 2)) * 1.6; box(['#2ee6ff', '#ffe14a', '#ff3d9a'][c], x - 2.5, y - 2, 5, 2); box('#fff', x - 2.5, y, 5, 2); box(['#2ee6ff', '#ffe14a', '#ff3d9a'][c], x - 1.5, y - 3, 3, 1); });
     box('#a3105a', -14, -21, 28, 13); box('#ffe14a', -10, -19, 8, 8); box('#a86b00', Math.floor(t * 1.5) % 2 ? -10 : -7, Math.floor(t * 1.5) % 2 ? -16 : -19, Math.floor(t * 1.5) % 2 ? 8 : 2, Math.floor(t * 1.5) % 2 ? 2 : 8); box('#07041a', 2, -18, 10, 8); box('#2ee6ff', 2, -10, 10, 1); box('#ff3d9a', -18, -7, 36, 2);
     const b = i => Math.floor(Math.abs(Math.sin(t * 2.4 + i)) * 3) * .7 * z;
-    thing(g, 3, 4, cx - 40 * z, h - 20 * z - b(1), z * .62); thing(g, 2, 4, cx + 40 * z, h - 20 * z - b(2), z * .62); thing(g, 0, 4, cx - 28 * z, h - 8 * z - b(3), z * .72); thing(g, 1, 4, cx + 28 * z, h - 8 * z - b(4), z * .72);
+    thing(g, 5, 12, cx - 40 * z, h - 20 * z - b(1), z * .62); thing(g, 5, 7, cx + 40 * z, h - 20 * z - b(2), z * .62); thing(g, 5, 8, cx - 28 * z, h - 8 * z - b(3), z * .72); thing(g, 5, 9, cx + 28 * z, h - 8 * z - b(4), z * .72);
     Icons.draw(g, 0, cx - 36 * z, h - 43 * z + b(5), 48); Icons.draw(g, 11, cx + 36 * z - 48, h - 43 * z + b(6), 48);
   }
   const bounce = p => { if (p < .55) return (p / .55) ** 2; p = (p - .775) / .225; return 1 - (p < 1 ? (1 - p * p) * .16 : 0); };
@@ -135,7 +135,7 @@
   }
   Icons.apply(S.app); addEventListener('dg-photo', () => { Icons.apply(S.app); if (!run && !$('gacha').hidden && !$('gBook').hidden) { const y = scrollY; book(); scrollTo(0, y); } });
   window.GachaUI = {
-    open, coins, eq: () => S.eq.slice(0, 5), icon: () => G.look(S, 5, S.eq[5]),
+    open, coins, icon: () => G.look(S, 5, S.eq[5]),
     reward: (game, lost, drops) => { load(); const c = G.reward(S, game, lost, drops); save(); coins(); return c; },
     data: () => { load(); return G.fix(S); },
     // アカウントと合わせた中身を入れる（演出の途中なら、画面は終わってから変わる）

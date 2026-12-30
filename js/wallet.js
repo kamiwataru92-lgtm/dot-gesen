@@ -1,4 +1,4 @@
-// コイン・景品・着せかえを、ログインしたアカウントに保存する（users/{自分}/gamecenter/wallet。本人だけが読み書きできる）
+// コイン・景品・えらんだアイコンを、ログインしたアカウントに保存する（users/{自分}/gamecenter/wallet。本人だけが読み書きできる）
 // 端末の中の保存がいつも手元の正本で、アカウントには「前回合わせてから増減した分」だけを足す。だから電波がなくても遊べて、複数の端末で遊んでも消えない
 (function () {
   const G = Gacha, $ = i => document.getElementById(i), KEY = 'dg-gacha-link';

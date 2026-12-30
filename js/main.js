@@ -62,9 +62,9 @@
   const player = (id, name, x) => Object.assign({ id, name, loss: 0, win: 0 }, x);
   const CPU = ['CPUポチ', 'CPUタマ', 'CPUハナ', 'CPUミケ', 'CPUクロ', 'CPUモモ', 'CPUココ'];
   function solo() {
-    const go = n => { s.players = [player(me, clean(mem.get('name')) || 'あなた', { eq: GachaUI.eq(), ic: GachaUI.icon() }), ...CPU.slice(0, n).map((c, i) => player('c' + (i + 1), c, { cpu: 1 }))]; play(); };
+    const go = n => { s.players = [player(me, clean(mem.get('name')) || 'あなた', { ic: GachaUI.icon() }), ...CPU.slice(0, n).map((c, i) => player('c' + (i + 1), c, { cpu: 1 }))]; play(); };
     if (G.levels) {      // 相手の強さをえらぶゲーム
-      say('相手の強さは？'); return panel(...G.levels.map((l, i) => key(l, () => { s.players = [player(me, clean(mem.get('name')) || 'あなた', { eq: GachaUI.eq(), ic: GachaUI.icon() }), player('c1', 'CPU ' + l, { cpu: i + 1 })]; play(); }, true)), key('もどる', () => menu()));
+      say('相手の強さは？'); return panel(...G.levels.map((l, i) => key(l, () => { s.players = [player(me, clean(mem.get('name')) || 'あなた', { ic: GachaUI.icon() }), player('c1', 'CPU ' + l, { cpu: i + 1 })]; play(); }, true)), key('もどる', () => menu()));
     }
     if (G.cpus.length === 1) return go(G.cpus[0]);
     say('相手は何人？'); panel(...G.cpus.map(n => key('CPU ' + n + '人', () => go(n), true, G.rule(n + 1))), key('もどる', () => menu()));
@@ -90,18 +90,17 @@
   let myName = '';
   async function connect(c, n, asHost) {
     reset(); mode = 'online'; online = true; host = asHost; code = c; myName = n; joinAt = hostAt = Date.now(); note = 'つないでいます…'; $('quit').hidden = false;
-    if (host) { s.players = [player(me, n, { eq: GachaUI.eq(), ic: GachaUI.icon() })]; s.open = mem.get('open') !== '0'; }
+    if (host) { s.players = [player(me, n, { ic: GachaUI.icon() })]; s.open = mem.get('open') !== '0'; }
     view();
     try {
       const l = await Net.open(G.id + '-' + c, receive, ok => { note = ok ? '' : 'つなぎ直しています…'; if (ok) hello(); sig = ''; view(); });
       if (code !== c) return l.close(); link = l;
     } catch { menu('オンラインにつながりませんでした。電波を確かめて、もう一度試してください。'); }
   }
-  const hello = () => { if (!link) return; if (host) link.send({ t: 'st', s: G.wire ? G.wire(s) : s, code }); else link.send({ t: 'hi', id: me, name: myName, eq: GachaUI.eq(), ic: GachaUI.icon() }); };
+  const hello = () => { if (!link) return; if (host) link.send({ t: 'st', s: G.wire ? G.wire(s) : s, code }); else link.send({ t: 'hi', id: me, name: myName, ic: GachaUI.icon() }); };
   // 状態を変えたら必ず呼ぶ
   function push() { if (online && host) hello(); view(); }
 
-  const skin = e => Array.isArray(e) ? e.slice(0, 5).map(x => x | 0) : [];
   function receive(m) {
     if (['rtc', 'w', 'in'].includes(m.t)) { if (G.receive) G.receive(m); return; }
     if (!host) {
@@ -118,8 +117,8 @@
     if (m.t === 'hi') {
       if (i >= 0) { if (s.players[i].out) { delete s.players[i].out; push(); } else hello(); return; }
       if (s.players.length + wait.length >= cap() && !wait.some(p => p.id === id)) return link.send({ t: 'full', id });
-      if (s.phase === 'lobby') { s.players.push(player(id, clean(m.name) || 'ゲスト', { eq: skin(m.eq), ic: m.ic | 0 })); beep(700, .1, 1100); return push(); }
-      if (!wait.some(p => p.id === id)) wait.push(player(id, clean(m.name) || 'ゲスト', { eq: skin(m.eq), ic: m.ic | 0 })); hello();
+      if (s.phase === 'lobby') { s.players.push(player(id, clean(m.name) || 'ゲスト', { ic: m.ic | 0 })); beep(700, .1, 1100); return push(); }
+      if (!wait.some(p => p.id === id)) wait.push(player(id, clean(m.name) || 'ゲスト', { ic: m.ic | 0 })); hello();
     }
     if (m.t === 'drop' && i === s.turn && m.tk === s.tk) act(m.c);
   }
