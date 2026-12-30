@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="GAME CENTER">
 <link rel="icon" id="ico" type="image/png" href="icons/0.png">
 <link rel="apple-touch-icon" id="touch" href="icons/0.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&family=Dela+Gothic+One&family=Potta+One&family=RocknRoll+One&display=swap">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@700;900&family=Yuji+Syuku&family=Yusei+Magic&family=Dela+Gothic+One&family=Potta+One&family=RocknRoll+One&family=Kaisei+Decol:wght@700&display=swap">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body class="neon">
 <form id="lock" hidden>
@@ -50,6 +50,7 @@
       <button type="button" class="card duel" id="goDuel"><canvas id="pvDuel" width="560" height="300" aria-hidden="true"></canvas><b>荒野の決闘</b><small>よけて、撃て</small><em>1対1</em></button>
       <button type="button" class="card tank" id="goTank"><canvas id="pvTank" width="560" height="560" aria-hidden="true"></canvas><b>ダンボール戦車</b><small>最後の1台になれ</small><em>1〜8人</em></button>
       <button type="button" class="card chips" id="goChips"><canvas id="pvChips" width="560" height="560" aria-hidden="true"></canvas><b>爆弾チップス</b><small>激辛3つで負け</small><em>1〜4人</em></button>
+      <button type="button" class="card wolf" id="goWolf"><canvas id="pvWolf" width="560" height="560" aria-hidden="true"></canvas><b>ワードウルフ</b><small>ひとりだけ違う言葉</small><em>3〜8人</em></button>
     </div>
     <button type="button" class="back" data-go="home">もどる</button>
   </main>
@@ -175,39 +176,55 @@
       <li>パソコンでは、クリックか、矢印キーとスペースキーで選べます。</li>
     </ul>
   </section>
+  <section data-how="wolf">
+    <h2>ワードウルフ</h2>
+    <p>全員に言葉が配られますが、1人だけ少し違う言葉です。その1人（ウルフ）を、話し合いと投票で見つけます。3〜8人で遊べます。</p>
+    <ul>
+      <li>例：3人は「ラーメン」、1人だけ「うどん」。自分がウルフかどうかは、画面には出ません。</li>
+      <li>自分の言葉について、少しずつ話します。はっきり言いすぎると、ウルフに市民の言葉がばれます。</li>
+      <li>自分がウルフだと気づいたら、みんなに話を合わせてごまかしましょう。</li>
+      <li>話し合いが終わったら、ウルフだと思う人に投票します。</li>
+      <li>票がいちばん多い人がウルフなら、市民の勝ち。同じ票数で並んだときと、ほかの人が選ばれたときは、ウルフの勝ちです。</li>
+      <li>選ばれたウルフには、逆転のチャンスがあります。市民の言葉を4つの中から当てれば、ウルフの勝ちです。</li>
+      <li>オンラインは、通話しながらでも、画面のメッセージだけでも遊べます。話し合いは、半分より多い人が「投票へ進む」を押すと早く終わります。</li>
+    </ul>
+  </section>
   <form method="dialog"><button class="key">とじる</button></form>
 </dialog>
 <dialog id="adm"><form id="admF"><h2>管理者</h2><label for="admK">パスワード</label><input id="admK" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"><p id="admE" aria-live="polite"></p><button class="key">入る</button><button type="button" class="key" id="admX">やめる</button></form></dialog>
-<script type="text/game" data-src="js/quality.js?v=24"></script>
-<script type="text/game" data-src="js/core.js?v=24"></script>
-<script type="text/game" data-src="js/icons.js?v=24"></script>
-<script type="text/game" data-src="js/skins.js?v=24"></script>
-<script type="text/game" data-src="js/gacha.js?v=24"></script>
-<script type="text/game" data-src="js/seesaw.js?v=24"></script>
-<script type="text/game" data-src="js/gomoku.js?v=24"></script>
-<script type="text/game" data-src="js/goban.js?v=24"></script>
-<script type="text/game" data-src="js/hub.js?v=24"></script>
-<script type="text/game" data-src="js/admin.js?v=24"></script>
-<script type="text/game" data-src="js/gacha-ui.js?v=24"></script>
-<script type="text/game" data-src="js/net.js?v=24"></script>
-<script type="text/game" data-src="js/p2p.js?v=24"></script>
-<script type="text/game" data-src="js/play-seesaw.js?v=24"></script>
-<script type="text/game" data-src="js/play-gomoku.js?v=24"></script>
-<script type="text/game" data-src="js/spy.js?v=24"></script>
-<script type="text/game" data-src="js/forest.js?v=24"></script>
-<script type="text/game" data-src="js/play-spy.js?v=24"></script>
-<script type="text/game" data-src="js/duel.js?v=24"></script>
-<script type="text/game" data-src="js/desert.js?v=24"></script>
-<script type="text/game" data-src="js/play-duel.js?v=24"></script>
-<script type="text/game" data-src="js/tank.js?v=24"></script>
-<script type="text/game" data-src="js/carton.js?v=24"></script>
-<script type="text/game" data-src="js/play-tank.js?v=24"></script>
-<script type="text/game" data-src="js/chips.js?v=24"></script>
-<script type="text/game" data-src="js/snack.js?v=24"></script>
-<script type="text/game" data-src="js/play-chips.js?v=24"></script>
-<script type="text/game" data-src="js/friends.js?v=24"></script>
-<script type="text/game" data-src="js/wallet.js?v=24"></script>
-<script type="text/game" data-src="js/main.js?v=24"></script>
-<script src="js/gate.js?v=24"></script>
+<script type="text/game" data-src="js/quality.js?v=25"></script>
+<script type="text/game" data-src="js/core.js?v=25"></script>
+<script type="text/game" data-src="js/icons.js?v=25"></script>
+<script type="text/game" data-src="js/skins.js?v=25"></script>
+<script type="text/game" data-src="js/gacha.js?v=25"></script>
+<script type="text/game" data-src="js/seesaw.js?v=25"></script>
+<script type="text/game" data-src="js/gomoku.js?v=25"></script>
+<script type="text/game" data-src="js/goban.js?v=25"></script>
+<script type="text/game" data-src="js/hub.js?v=25"></script>
+<script type="text/game" data-src="js/admin.js?v=25"></script>
+<script type="text/game" data-src="js/gacha-ui.js?v=25"></script>
+<script type="text/game" data-src="js/net.js?v=25"></script>
+<script type="text/game" data-src="js/p2p.js?v=25"></script>
+<script type="text/game" data-src="js/play-seesaw.js?v=25"></script>
+<script type="text/game" data-src="js/play-gomoku.js?v=25"></script>
+<script type="text/game" data-src="js/spy.js?v=25"></script>
+<script type="text/game" data-src="js/forest.js?v=25"></script>
+<script type="text/game" data-src="js/play-spy.js?v=25"></script>
+<script type="text/game" data-src="js/duel.js?v=25"></script>
+<script type="text/game" data-src="js/desert.js?v=25"></script>
+<script type="text/game" data-src="js/play-duel.js?v=25"></script>
+<script type="text/game" data-src="js/tank.js?v=25"></script>
+<script type="text/game" data-src="js/carton.js?v=25"></script>
+<script type="text/game" data-src="js/play-tank.js?v=25"></script>
+<script type="text/game" data-src="js/chips.js?v=25"></script>
+<script type="text/game" data-src="js/snack.js?v=25"></script>
+<script type="text/game" data-src="js/play-chips.js?v=25"></script>
+<script type="text/game" data-src="js/wolf.js?v=25"></script>
+<script type="text/game" data-src="js/flock.js?v=25"></script>
+<script type="text/game" data-src="js/play-wolf.js?v=25"></script>
+<script type="text/game" data-src="js/friends.js?v=25"></script>
+<script type="text/game" data-src="js/wallet.js?v=25"></script>
+<script type="text/game" data-src="js/main.js?v=25"></script>
+<script src="js/gate.js?v=25"></script>
 </body>
 </html>
