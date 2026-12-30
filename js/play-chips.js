@@ -75,7 +75,7 @@
     o.color = Snack.COLORS[who]; Snack.draw(cv, o);
   }
   return {
-    id: 'chips', title: '爆弾チップス', lead: 'デスソースを3つ食べたら負け！', look: 'bc', core: C, cpus: [1, 2, 3], soloText: 'CPU 1〜3人と対戦', rule: n => n === 2 ? 'おすすめ' : '',
+    id: 'chips', title: '爆弾チップス', lead: 'デスソースを3つ食べたら負け！', look: 'bc', core: C, bots: true, cpus: [1, 2, 3], soloText: 'CPU 1〜3人と対戦', rule: n => n === 2 ? 'おすすめ' : '',
     color: (p, i) => Snack.COLORS[i], stat: p => { const s = A.s, i = s.players.indexOf(p); return s.phase === 'lobby' || !s.hits.length ? '勝ち ' + p.win : s.phase === 'play' && s.stage === 'hide' ? (s.hide[C.target(s, i)] ? '塗った' : '準備中') : '激辛 ' + '●'.repeat(hits(i)) + '○'.repeat(Math.max(0, C.HOT - hits(i))); },
     down: p => { const i = A.s.players.indexOf(p); return A.s.phase !== 'lobby' && hits(i) >= C.HOT; },
     valid: C.valid, wire: C.wire, receive, busy, sig: () => [v.aim, v.sel.join('.'), v.pass, !!v.mine, v.told, A.s.stage, (A.s.hide || []).map(h => h ? 1 : 0).join('')].join(),

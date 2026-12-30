@@ -112,7 +112,7 @@
     Forest.draw($('cg'), { w: W, me: i, time: t, fx: v.fx, camera: v.cam, aim: v.want >= 0 ? W.a[v.want] : null });
   }
   return {
-    id: 'spy', title: 'どうぶつスパイ', lead: '紛れて、見つけて、撃て！', look: 'sp', core: C, cpus: [3], soloText: 'CPUのスパイ3人と対戦', noLocal: true, rule: n => n > 1 && n < 4 ? 'CPU ' + (4 - n) + '人が参加' : '',
+    id: 'spy', title: 'どうぶつスパイ', lead: '紛れて、見つけて、撃て！', look: 'sp', core: C, fills: () => true, cpus: [3], soloText: 'CPUのスパイ3人と対戦', noLocal: true, rule: n => n < 4 ? 'CPU ' + (4 - n) + '人が参加' : '',
     color: () => '#26324a', stat: p => '勝ち ' + p.win, valid: s => s.phase === 'lobby' || (Array.isArray(s.ids) && Number.isFinite(s.seed) && (s.phase !== 'over' || !!(s.res && Array.isArray(s.res.p)))),
     wire: s => Object.assign({}, s, { w: undefined }), receive, reset: () => { v = blank(); stick = null; keys = {}; acc = 0; shots = 0; if (net) net.close(); net = null; }, busy: () => false, sig: () => A.s.seed, shown: () => null, arrived() {}, idle() {},
     turn: () => {

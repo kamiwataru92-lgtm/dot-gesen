@@ -120,7 +120,7 @@
   }
   const clear = () => { v = blank(); L = Rr = null; keys = {}; mouse = null; acc = 0; shots = 0; };
   return {
-    id: 'tank', title: 'ダンボール戦車', lead: '円の中で、最後の1台になれ！', look: 'tk', core: C, max: 8, cpus: [3, 7], soloText: 'CPU 3台か7台と対戦', noLocal: true, rule: () => '',
+    id: 'tank', title: 'ダンボール戦車', lead: '円の中で、最後の1台になれ！', look: 'tk', core: C, max: 8, fills: () => !!A.s.bots, cpus: [3, 7], soloText: 'CPU 3台か7台と対戦', noLocal: true, rule: () => '',
     color: (p, i) => Carton.COLORS[i], stat: p => '勝ち ' + p.win, valid: s => s.phase === 'lobby' || (Array.isArray(s.ids) && Number.isFinite(s.seed) && Number.isInteger(s.n) && s.n > 1 && s.n < 9 && (s.phase !== 'over' || !!(s.res && Array.isArray(s.res.p) && Number.isFinite(s.res.t)))),
     // 部屋を作った人だけが決める：足りない分を CPU で埋めるか
     option: () => ({ text: 'CPU：' + (A.s.bots ? A.s.bots + '台になるまで入れる' : '入れない'), small: '押すと切りかわります', next: () => { A.s.bots = { 0: 4, 4: 8, 8: 0 }[A.s.bots || 0]; } }),
