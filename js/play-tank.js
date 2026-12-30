@@ -2,7 +2,7 @@
 (window.Games = window.Games || {}).tank = A => {
   const C = Tank, { $, el, now, beep } = A, DT = 1 / 60, FULL = 34, GOT = ['弾が1発ふえた！', '強い弾！ 次の1発は2ダメージ', 'シールド！ 弾を1回ふせぐ', '修理！ 体力が1もどった', 'スピードアップ！'], NAMES = ['CPUポチ', 'CPUタマ', 'CPUハナ', 'CPUミケ', 'CPUクロ', 'CPUモモ', 'CPUココ', 'CPUソラ'];
   const show = { w: C.make(4, Array(6).fill(true)), fx: [], cam: null };      // メニューの後ろの対戦
-  let v = {}, L = null, Rr = null, keys = {}, mouse = null, acc = 0, last = 0, net = null, shots = 0, shotA = 0, tickAt = 0;
+  let v = {}, L = null, Rr = null, keys = {}, mouse = null, acc = 0, last = 0, shots = 0, shotA = 0;
   const blank = () => ({ g: null, fx: [], note: '', noteT: 0, end: 0, cam: null, log: [], en: 0, inp: {}, sentP: 0, sentR: 0, seq: 0, gw: null, buf: [], last: null, off: null, lag: .09, seen: 0, lastN: -1, own: null, inAt: 0, inKey: '', coolT: 0, hud: '', a: null, aimT: 0, eye: -1 });
   const w = () => A.host ? A.s.w : v.gw, meI = () => (A.s.ids || []).indexOf(A.me), playing = () => A.mode !== 'menu' && A.s.phase === 'play' && !!w() && meI() >= 0;
   const tell = (t, sec = 1.6) => { v.note = t; v.noteT = now() + sec; }, who = i => { const id = A.s.ids[i], p = id && A.s.players.find(q => q.id === id); return i === meI() ? 'あなた' : p ? p.name : NAMES[i]; };
@@ -61,25 +61,25 @@
   const watch = W => { const l = W.p.map((p, j) => j).filter(j => !W.p[j].dead); if (!l.length) return Math.max(0, meI()); if (v.eyeSet) { v.eyeSet = false; v.eye = l[(l.findIndex(j => j >= v.eye) + l.length) % l.length]; } if (!l.includes(v.eye)) v.eye = l[0]; return v.eye; };
 
   // ---- オンライン ----
-  const mesh = () => net || (net = P2P.make(A.me, A.send, (id, m) => receive(m, id)));
   function receive(m, direct) {
-    if (m.t === 'rtc') { if (A.host ? A.s.players.some(p => p.id === m.from) : A.s.players[0] && A.s.players[0].id === m.from) mesh().signal(m, A.host); return; }
     if (A.host) {
       if (m.t !== 'in' || A.s.phase !== 'play' || m.g !== A.s.seed) return; const id = direct || m.id, o = v.inp[id]; if (![m.n, m.x, m.y, m.b, m.a, m.f, m.fa, m.T].every(Number.isFinite) || (o && !(m.n > o.n))) return;
       v.inp[id] = { n: m.n, x: m.x, y: m.y, b: m.b, a: m.a, f: m.f, fa: m.fa, T: m.T, at: now(), done: o ? o.done : 0 }; return;
     }
     // 直接つながっている間は、中継で来た分は使わない
-    if (m.t !== 'w' || m.g !== A.s.seed || A.s.phase !== 'play' || v.g !== m.g || !v.gw || !(m.n > v.lastN) || !C.okPack(m, v.gw.p.length) || (!direct && net && A.s.players[0] && net.up(A.s.players[0].id))) return;
-    const t = now(), o = t - m.T; v.lastN = m.n; v.off = v.off == null || o < v.off || o > v.off + 1 ? o : v.off + (o - v.off) * .02; v.lag = direct ? .08 : .3; v.last = m; v.buf.push(m); if (v.buf.length > 24) v.buf.shift();
+    if (m.t !== 'w' || m.g !== A.s.seed || A.s.phase !== 'play' || v.g !== m.g || !v.gw || !(m.n > v.lastN) || !C.okPack(m, v.gw.p.length) || (!direct && A.s.players[0] && A.net.up(A.s.players[0].id))) return;
+    const t = now(), o = t - m.T; v.lastN = m.n; v.off = v.off == null || o < v.off || o > v.off + 1 ? o : v.off + (o - v.off) * .02; v.rate = m.r > 0 && m.r < 1 ? m.r : .25; v.lag = direct ? .06 : v.rate + .06; v.last = m; v.buf.push(m); if (v.buf.length > 24) v.buf.shift();
     const mine = v.own && { x: v.own.x, y: v.own.y }; C.unpack(v.gw, m); if (mine && meI() >= 0 && !v.gw.p[meI()].dead) Object.assign(v.gw.p[meI()], mine); m.e.forEach(e => { if (e && e.n > v.seen) { v.seen = e.n; if (meI() >= 0) event(e, t); } });
   }
+  // 中継で送る間かく。中継は全員分を合わせて1秒80通ほどに収める（多すぎると切られるため）。人が少ないほど細かく送れる
+  const gap = far => Math.max(.1, Math.min(.4, A.s.players.filter(p => !p.cpu && !p.out).length * (1 + far) / 80));
   function hostSend(W, t, quick) {
-    if (!A.online) return; const others = A.s.players.filter(p => p.id !== A.me && !p.out && A.s.ids.includes(p.id)); if (!others.length) return; let M; const msg = () => M || (M = Object.assign({ t: 'w', g: A.s.seed, n: ++v.seq }, C.pack(W, v.log.filter(e => W.t - e.T < 1.3))));
-    if (t - v.sentP > .045) { v.sentP = t; others.forEach(p => { if (mesh().up(p.id)) net.to(p.id, msg()); }); } if (t - v.sentR > (quick ? .12 : .24) && others.some(p => !mesh().up(p.id))) { v.sentR = t; A.send(msg()); }
+    if (!A.online) return; const others = A.s.players.filter(p => p.id !== A.me && !p.out && A.s.ids.includes(p.id)); if (!others.length) return; const far = others.filter(p => !A.net.up(p.id)).length, wait = gap(far); let M; const msg = () => M || (M = Object.assign({ t: 'w', r: wait, g: A.s.seed, n: ++v.seq }, C.pack(W, v.log.filter(e => W.t - e.T < 1.3))));
+    if (t - v.sentP > (others.length > 3 ? .045 : .03)) { v.sentP = t; others.forEach(p => { if (A.net.up(p.id)) A.net.to(p.id, msg()); }); } if (t - v.sentR > (quick ? wait * .6 : wait) && far) { v.sentR = t; A.send(msg()); }
   }
   function guestSend(t, T, p) {
-    const h = A.s.players[0], up = h && net && net.up(h.id), r = x => +x.toFixed(3), o = { x: r(p.x), y: r(p.y), b: r(p.b), a: r(p.a), f: shots, fa: r(shotA) }, k = JSON.stringify(o); if (t - v.inAt < (up ? .04 : k === v.inKey ? .5 : .2)) return; v.inAt = t; v.inKey = k;
-    const m = Object.assign({ t: 'in', id: A.me, g: A.s.seed, n: ++v.seq, T: r(T) }, o); if (!(up && net.to(h.id, m))) A.send(m);
+    const h = A.s.players[0], up = h && A.net.up(h.id), r = x => +x.toFixed(3), o = { x: r(p.x), y: r(p.y), b: r(p.b), a: r(p.a), f: shots, fa: r(shotA) }, k = JSON.stringify(o); if (t - v.inAt < (up ? .03 : k === v.inKey ? .5 : v.rate || .2)) return; v.inAt = t; v.inKey = k;
+    const m = Object.assign({ t: 'in', id: A.me, g: A.s.seed, n: ++v.seq, T: r(T) }, o); if (!(up && A.net.to(h.id, m))) A.send(m);
   }
   // ゲスト：自分の戦車は自分で動かして送る。ほかの戦車は、届いた記録の間をつないでなめらかに動かす
   function follow(t, dt) {
@@ -107,7 +107,6 @@
 
   function frame(t) {
     const dt = Math.min(.1, t - last); last = t; const cv = $('cg');
-    if (A.online && t - tickAt > .5) { tickAt = t; if (A.host) mesh().want(A.s.players.filter(p => p.id !== A.me && !p.out).map(p => p.id)); if (net) net.ping(); }
     const play = playing(), after = A.mode !== 'menu' && A.s.phase === 'over' && w() && meI() >= 0;
     if (!play && !after) {
       let W = show.w; if (W.over) { W = show.w = C.make(Math.random() * 1e9, Array(6).fill(true)); show.cam = null; } C.step(W, Math.min(dt, .05), []); W.ev.forEach(e => show.fx.push(Object.assign({}, e, { at: t }))); show.fx = show.fx.filter(e => t - e.at < 3);
@@ -124,7 +123,7 @@
     color: (p, i) => Carton.COLORS[i], stat: p => '勝ち ' + p.win, valid: s => s.phase === 'lobby' || (Array.isArray(s.ids) && Number.isFinite(s.seed) && Number.isInteger(s.n) && s.n > 1 && s.n < 9 && (s.phase !== 'over' || !!(s.res && Array.isArray(s.res.p) && Number.isFinite(s.res.t)))),
     // 部屋を作った人だけが決める：足りない分を CPU で埋めるか
     option: () => ({ text: 'CPU：' + (A.s.bots ? A.s.bots + '台になるまで入れる' : '入れない'), small: '押すと切りかわります', next: () => { A.s.bots = { 0: 4, 4: 8, 8: 0 }[A.s.bots || 0]; } }),
-    wire: s => Object.assign({}, s, { w: undefined }), receive, reset: () => { clear(); if (net) net.close(); net = null; }, busy: () => false, sig: () => [A.s.seed, A.s.bots].join(), shown: () => null, arrived() {}, idle() {}, get world() { return w(); },
+    wire: s => Object.assign({}, s, { w: undefined }), receive, reset: () => { clear(); }, busy: () => false, sig: () => [A.s.seed, A.s.bots].join(), shown: () => null, arrived() {}, idle() {}, get world() { return w(); },
     turn: () => {
       if (v.g !== A.s.seed) { clear(); v.g = A.s.seed; $('panel').replaceChildren(); if (!A.host) v.gw = C.make(A.s.seed, Array(A.s.n).fill(false)); }
       if (meI() < 0) { A.say(''); A.panel(el('p', '', '対戦中です。\n次の回から参加します')); } else controls();

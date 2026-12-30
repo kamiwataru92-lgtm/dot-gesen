@@ -2,7 +2,7 @@
 (window.Games = window.Games || {}).duel = A => {
   const C = Duel, { $, el, now, beep } = A, DT = 1 / 60, RUN = 30;      // RUN: 全力で走るまでに指を動かす幅
   const show = { w: C.make(7, [2, 2]), fx: [] };                          // メニューの後ろで戦っている2人
-  let v = {}, pad = null, keys = {}, hold = false, acc = 0, last = 0, net = null, shots = 0, tickAt = 0;
+  let v = {}, pad = null, keys = {}, hold = false, acc = 0, last = 0, shots = 0;
   const blank = () => ({ g: null, fx: [], note: '', small: true, noteT: 0, end: 0, downAt: 0, log: [], en: 0, inp: {}, sentP: 0, sentR: 0, seq: 0, gw: null, last: null, off: null, seen: 0, lastN: -1, x: 0, vx: 0, foe: null, inAt: 0, inKey: '', coolT: 0, hud: '' });
   const w = () => A.host ? A.s.w : v.gw, meI = () => (A.s.ids || []).indexOf(A.me), playing = () => A.mode !== 'menu' && A.s.phase === 'play' && !!w() && meI() >= 0;
   const tell = (t, sec, big) => { v.note = t; v.small = !big; v.noteT = now() + sec; };
@@ -53,25 +53,24 @@
   }
 
   // ---- オンライン ----
-  const mesh = () => net || (net = P2P.make(A.me, A.send, (id, m) => receive(m, id))), other = () => A.s.players.find(p => p.id !== A.me && !p.out && A.s.ids.includes(p.id));
+  const other = () => A.s.players.find(p => p.id !== A.me && !p.out && A.s.ids.includes(p.id));
   function receive(m, direct) {
-    if (m.t === 'rtc') { if (A.host ? A.s.players.some(p => p.id === m.from) : A.s.players[0] && A.s.players[0].id === m.from) mesh().signal(m, A.host); return; }
     if (A.host) {
       if (m.t !== 'in' || A.s.phase !== 'play' || m.g !== A.s.seed) return; const id = direct || m.id, o = v.inp[id]; if (![m.n, m.x, m.f, m.T].every(Number.isFinite) || (o && !(m.n > o.n))) return;
       v.inp[id] = { n: m.n, x: m.x, f: m.f, gd: !!m.gd, T: m.T, at: now(), done: o ? o.done : 0 }; return;
     }
     // 直接つながっている間は、中継で来た分は使わない
-    if (m.t !== 'w' || m.g !== A.s.seed || A.s.phase !== 'play' || v.g !== m.g || !(m.n > v.lastN) || !C.okPack(m) || (!direct && net && A.s.players[0] && net.up(A.s.players[0].id))) return;
+    if (m.t !== 'w' || m.g !== A.s.seed || A.s.phase !== 'play' || v.g !== m.g || !(m.n > v.lastN) || !C.okPack(m) || (!direct && A.s.players[0] && A.net.up(A.s.players[0].id))) return;
     const t = now(), o = t - m.T; v.lastN = m.n; v.off = v.off == null || o < v.off || o > v.off + 1 ? o : v.off + (o - v.off) * .02; v.last = m; if (!v.gw) v.gw = C.unpack(m);
     m.e.forEach(e => { if (e && e.n > v.seen) { v.seen = e.n; if (meI() >= 0) event(e, t); } });
   }
   function hostSend(W, t, now_) {
     const q = A.online && other(); if (!q) return; const M = () => Object.assign({ t: 'w', g: A.s.seed, n: ++v.seq }, C.pack(W, v.log.filter(e => W.t - e.T < 1.2)));
-    if (mesh().up(q.id)) { if (now_ || t - v.sentP > .032) { v.sentP = t; net.to(q.id, M()); } } else if (t - v.sentR > (now_ ? .09 : .22)) { v.sentR = t; A.send(M()); }      // 撃った・当たったは、すぐに知らせる
+    if (A.net.up(q.id)) { if (now_ || t - v.sentP > .015) { v.sentP = t; A.net.to(q.id, M()); } } else if (t - v.sentR > (now_ ? .06 : .1)) { v.sentR = t; A.send(M()); }      // 撃った・当たったは、すぐに知らせる
   }
   function guestSend(t, T) {
-    const h = A.s.players[0], up = h && net && net.up(h.id), o = { x: +v.x.toFixed(2), gd: guard() ? 1 : 0, f: shots }, k = JSON.stringify(o);
-    if (t - v.inAt < (up ? .032 : k === v.inKey ? .3 : .12)) return; v.inAt = t; v.inKey = k; const m = Object.assign({ t: 'in', id: A.me, g: A.s.seed, n: ++v.seq, T: +T.toFixed(3) }, o); if (!(up && net.to(h.id, m))) A.send(m);
+    const h = A.s.players[0], up = h && A.net.up(h.id), o = { x: +v.x.toFixed(2), gd: guard() ? 1 : 0, f: shots }, k = JSON.stringify(o);
+    if (t - v.inAt < (up ? .015 : k === v.inKey ? .3 : .1)) return; v.inAt = t; v.inKey = k; const m = Object.assign({ t: 'in', id: A.me, g: A.s.seed, n: ++v.seq, T: +T.toFixed(3) }, o); if (!(up && A.net.to(h.id, m))) A.send(m);
   }
   // ゲスト：自分の位置は自分で決めて送る。相手は届いた位置へなめらかに寄せる
   function follow(t, dt) {
@@ -94,7 +93,6 @@
 
   function frame(t) {
     const dt = Math.min(.1, t - last); last = t; const cv = $('cg');
-    if (A.online && t - tickAt > .5) { tickAt = t; if (A.host) mesh().want(A.s.players.filter(p => p.id !== A.me && !p.out).map(p => p.id)); if (net) net.ping(); }
     const play = playing(), after = A.mode !== 'menu' && A.s.phase === 'over' && w() && meI() >= 0;
     if (!play && !after) {
       const W = show.w; C.step(W, Math.min(dt, .05), []); W.ev.forEach(e => show.fx.push(Object.assign({}, e, { at: t }))); show.fx = show.fx.filter(e => t - e.at < 1); if (W.over || W.t > 40) { show.w = C.make(Math.random() * 1e9, [2, 2]); show.w.t = -.5; }
@@ -107,7 +105,7 @@
   return {
     id: 'duel', title: '荒野の決闘', lead: 'よけて、撃て！', look: 'ws', core: C, max: 2, cpus: [1], levels: ['よわい', 'ふつう', 'つよい'], soloText: 'CPUと1対1', noLocal: true, rule: () => '',
     color: (p, i) => i ? '#8e2f6b' : '#1f7f86', stat: p => '勝ち ' + p.win, valid: s => s.phase === 'lobby' || (Array.isArray(s.ids) && Number.isFinite(s.seed) && (s.phase !== 'over' || !!(s.res && Array.isArray(s.res.hp) && Number.isFinite(s.res.t)))),
-    wire: s => Object.assign({}, s, { w: undefined }), receive, reset: () => { clear(); if (net) net.close(); net = null; }, busy: () => false, sig: () => A.s.seed, shown: () => null, arrived() {}, idle() {},
+    wire: s => Object.assign({}, s, { w: undefined }), receive, reset: () => { clear(); }, busy: () => false, sig: () => A.s.seed, shown: () => null, arrived() {}, idle() {},
     turn: () => { if (v.g !== A.s.seed) { clear(); v.g = A.s.seed; $('panel').replaceChildren(); } if (meI() < 0) { A.say(''); A.panel(el('p', '', '対戦中です。\n次の回から参加します')); } else controls(); }, frame,
     result: () => {
       const { res } = A.s, i = meI(), win = res.win === i, hp = res.hp, by = res.win == null ? '' : hp[1 - res.win] > 0 ? '時間切れ。残りの体力で決着' : ''; if (win) [523, 659, 784, 1046].forEach((f, n) => beep(f, .2, f, 'triangle', n * .13, .12));

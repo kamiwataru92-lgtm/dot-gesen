@@ -8,7 +8,8 @@
   ];
   const HALF = 170, THICK = 5, FLOOR = 74, EDGE = 160;            // 板の半分の長さ・厚み、軸から地面まで、落とせる端
   const MAX = .3, DT = 1 / 60, G = 620;                             // 崩れる傾き（ラジアン）
-  const LIMIT = 500, REST = 400, SLOW = 2500000;                    // 軸のばね、軸の摩擦（重さ×距離がこれ以下なら動かない）、ゆっくり動かす強さ。摩擦が強いので少しの偏りでは傾かない
+  const LIMIT = 500, REST = 400, SLOW = 1500000;                    // 軸のばね、軸の摩擦（重さ×距離がこれ以下なら動かない）、ゆっくり動かす強さ。摩擦が強いので少しの偏りでは傾かない
+  const HOLD = 1.15, STOP = .004, CALM = 1.5, KEEP = 4;                                   // 止まっている板は動き出しにくい。これより遅くなった板は止める（1秒あたりラジアン）
   const FAST = 200;                                                 // 落ちる速さの上限。高い所から落としても、勢いで崩れにくくする
   const GRIP = .95, SLIP = .12;                                     // 面の摩擦。強めなので、傾いてもほとんど滑らない
 
@@ -28,7 +29,7 @@
   // ---- 剛体。b[0] は板、b[1] は地面、b[2] からが重り。軸が原点で、下が正 ----
   const body = (x, y, a, hw, hh, m, o) => Object.assign({ x, y, a, vx: 0, vy: 0, w: 0, hw, hh, im: m ? 1 / m : 0, ii: m ? 3 / (m * (hw * hw + hh * hh)) : 0, m }, o);
   const world = () => { const plank = body(0, 0, 0, HALF, THICK, 0); plank.ii = 1 / 250000; return { b: [plank, body(0, FLOOR + 40, 0, 2000, 40, 0)], c: [], broken: '', fell: -1, t: 0 }; };
-  const copy = w => ({ b: w.b.map(b => Object.assign({}, b)), c: [], broken: w.broken, fell: w.fell, t: 0 });
+  const copy = w => ({ b: w.b.map(b => Object.assign({}, b)), c: w.c.map(c => Object.assign({}, c)), broken: w.broken, fell: w.fell, t: 0 });
 
   // 箱と箱のぶつかり。a の面で b の角を切り取る方法
   function hit(A, B, out, ia, ib) {
@@ -51,10 +52,15 @@
     p.forEach(([x, y]) => { const d = (x - P.x) * nx + (y - P.y) * ny - h; if (d <= 0) out.push({ a: ia, b: ib, x: x - nx * d / 2, y: y - ny * d / 2, nx: R.flip ? -nx : nx, ny: R.flip ? -ny : ny, d, pn: 0, pt: 0 }); });
   }
 
+  // 落とした重りが何かに触れるまでは、ほかは動かさない（落ちている途中で、前の人の分の傾きが進まないように）
+  function fall(w) {
+    const B = w.b, n = B.length - 1, b = B[n], out = []; b.vy = Math.min(b.vy + G * DT, FAST); b.x += b.vx * DT; b.y += b.vy * DT; b.a += b.w * DT; b.w *= .995;
+    B.forEach(q => { q.c = cos(q.a); q.s = sin(q.a); }); for (let i = 0; i < n; i++) hit(B[i], b, out, i, n); if (out.length) w.fly = false;
+  }
   function step(w) {
-    const B = w.b, n = B.length; w.t += DT;
+    w.t += DT; if (w.fly) return fall(w); const B = w.b, n = B.length;
     for (let i = 0; i < n; i++) { const b = B[i]; if (b.im) b.vy = w.broken ? b.vy + G * DT : Math.min(b.vy + G * DT, FAST); b.c = cos(b.a); b.s = sin(b.a); }
-    const P = B[0]; if (!w.broken) P.w -= (P.a * LIMIT / MAX * G + P.w * SLOW) * P.ii * DT;       // 軸のばね
+    const P = B[0], still = P.w === 0; if (!w.broken) P.w -= (P.a * LIMIT / MAX * G + P.w * SLOW) * P.ii * DT;       // 軸のばね
     const C = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (j > 1) hit(B[i], B[j], C, i, j);
     for (const c of C) {
       const a = B[c.a], b = B[c.b], o = w.c.find(q => q.a === c.a && q.b === c.b && Math.abs(q.x - c.x) + Math.abs(q.y - c.y) < 3);
@@ -70,7 +76,10 @@
       vx = b.vx - b.w * c.rby - a.vx + a.w * c.ray; vy = b.vy + b.w * c.rbx - a.vy - a.w * c.rax;
       q = c.pn; c.pn = Math.max(0, q + (c.bias - vx * c.nx - vy * c.ny) * c.mn); q = c.pn - q; push(a, b, c, q * c.nx, q * c.ny);
     }
-    if (!w.broken) { const f = REST * G * P.ii * DT; P.w = P.w > f ? P.w - f : P.w < -f ? P.w + f : 0; }       // 軸の摩擦
+    if (!w.broken) { const f = REST * G * P.ii * DT, h = still ? f * HOLD : f; P.w = P.w > h ? P.w - f : P.w < -h ? P.w + f : 0; if (!still && Math.abs(P.w) < STOP) P.w = 0; }       // 軸の摩擦
+    // ゆっくりずれ続ける重りは、時間がたつほど止まりやすくする（板といっしょに動かす）。いつまでも番が回らないのを防ぐ
+    const lim = (w.t - CALM) * 2;
+    if (!w.broken) for (let i = 2; i < n; i++) { const b = B[i], vx = -P.w * b.y, vy = P.w * b.x; if (Math.abs(b.vx - vx) + Math.abs(b.vy - vy) + Math.abs(b.w - P.w) * 20 < Math.max(lim, i < n - 1 ? KEEP : 0)) { b.vx = vx; b.vy = vy; b.w = P.w; } }
     for (let i = 0; i < n; i++) { const b = B[i]; b.x += b.vx * DT; b.y += b.vy * DT; b.a += b.w * DT; if (i) { b.w *= .995; } }
     if (P.a > .42 || P.a < -.42) { P.a = P.a > 0 ? .42 : -.42; P.w = 0; }       // 板の端が地面につく
     w.c = C; if (!w.broken && w.fell >= 0) w.broken = 'fall'; if (!w.broken && Math.abs(P.a) > MAX) w.broken = 'tilt';
@@ -91,17 +100,17 @@
     const n = (v, m) => Math.max(-m, Math.min(m, Math.round(Number.isFinite(v) ? v : 0))), x = n(c.x, EDGE), a = n(c.a, 628), low = limit(w, x, a / 100, k);
     return { x, y: Number.isFinite(c.y) ? Math.max(Math.floor(dropY(w)) - 60, Math.min(low, Math.round(c.y))) : low - 14, a, vx: n(c.vx, 110), w: n(c.w, 500) };
   }
-  function add(w, it) { const k = KINDS[it.k], p = it.y == null ? fix(w, it, it.k) : it; w.b.push(body(p.x, p.y, (p.a || 0) / 100, k.bw / 2, k.bh / 2, k.w, { k: it.k, by: it.by, vx: p.vx || 0, w: (p.w || 0) / 100 })); w.calm = 0; w.t = 0; return w; }
+  function add(w, it) { const k = KINDS[it.k], p = it.y == null ? fix(w, it, it.k) : it; w.b.push(body(p.x, p.y, (p.a || 0) / 100, k.bw / 2, k.bh / 2, k.w, { k: it.k, by: it.by, vx: p.vx || 0, w: (p.w || 0) / 100 })); w.calm = 0; w.t = 0; w.fly = true; return w; }
   // 1コマ進めて、落ち着いたら true。落ち着いたところで速さを 0 にして、次の人に渡す
   function run(w) {
     step(w); if (w.broken) return false; w.calm++; if (w.calm % 18) return false;
-    // 細かな震えに惑わされないように、0.3秒ごとの位置を比べて、ほとんど動いていなければ落ち着いたとみなす
-    const still = w.calm > 18 && w.b.every(b => Math.abs(b.x - b.ox) + Math.abs(b.y - b.oy) < .9 && Math.abs(b.a - b.oa) < .012); w.b.forEach(b => { b.ox = b.x; b.oy = b.y; b.oa = b.a; });
-    if (!still && w.t < 6) return false;
-    w.b.forEach(b => { b.vx = b.vy = b.w = 0; }); w.c = []; return true;
+    // 細かな震えに惑わされないように、0.3秒ごとの位置を比べて、板が止まり、重りもほとんど動いていなければ落ち着いたとみなす
+    const still = w.calm > 18 && !w.fly && w.b[0].w === 0 && w.b.every(b => Math.abs(b.x - b.ox) + Math.abs(b.y - b.oy) < .3 && Math.abs(b.a - b.oa) < .004); w.b.forEach(b => { b.ox = b.x; b.oy = b.y; b.oa = b.a; });
+    if (!still && (w.t < (w.cap || 12) || (w.b[0].w !== 0 && w.t < 30 && !w.cap))) return false;      // 板が動いている間は、番を渡さない
+    w.b.forEach(b => { b.vx = b.vy = b.w = 0; }); return true;
   }
   // 落とした結果。壊れたら broken に理由が入る
-  function settle(w, it) { w = add(copy(w), it); while (!run(w) && !w.broken); return w; }
+  function settle(w, it, cap) { w = add(copy(w), it); w.cap = cap; while (!run(w) && !w.broken); return w; }
   // 置いた順番から、今のシーソーを作る（途中から来た人の端末でも同じになる）
   const memo = { key: '', w: null }, keyOf = l => l.map(i => [i.x, i.y, i.a, i.vx, i.w, i.k].join()).join('/');
   function build(items) {
@@ -144,7 +153,7 @@
     const l = lean(w), all = Array.from({ length: 9 }, (_, i) => ({ x: Math.round(-l * 90 / KINDS[k].w * 2 + (r() - .5) * 200), a: i % 5 === 4 ? 157 : 0 }));
     return { next() {
       if (!all.length) return fix(w, { x: best.x + (r() + r() - 1) * 26, a: best.a }, k);
-      const c = fix(w, all.pop(), k), q = settle(w, Object.assign({ k, by: 0 }, c)), v = q.broken ? 50 : Math.abs(lean(q)) + -topOf(q) / 700 + r() * .25; if (v < bv) { bv = v; best = c; } return null;
+      const c = fix(w, all.pop(), k), q = settle(w, Object.assign({ k, by: 0 }, c), 4), v = q.broken ? 50 : Math.abs(lean(q)) + -topOf(q) / 700 + r() * .25; if (v < bv) { bv = v; best = c; } return null;
     } };
   }
   function think(s, r) { const p = plan(s, r); let c; while (!(c = p.next())); return c; }

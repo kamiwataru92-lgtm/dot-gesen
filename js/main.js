@@ -35,7 +35,10 @@
   const say = t => { if ($('msg').textContent !== t) $('msg').textContent = t; };
 
   // ---- メニュー ----
-  function reset() { if (link) { if (!host) link.send({ t: 'bye', id: me }); link.close(); } link = null; s = C.fresh(); pressed = null; G.reset(); seen = {}; wait = []; host = true; online = false; sig = rsig = ''; code = ''; chosen = null; }
+  // 直接つなぐ通信は部屋で1つ。ゲームを替えてもつないだままにする
+  let net = null;
+  const direct = () => net || (net = P2P.make(me, m => { if (link) link.send(m); }, (id, m) => { if (G.receive && m.game === G.id) G.receive(m, id); }));
+  function reset() { if (net) net.close(); net = null; if (link) { if (!host) link.send({ t: 'bye', id: me }); link.close(); } link = null; s = C.fresh(); pressed = null; G.reset(); seen = {}; wait = []; host = true; online = false; sig = rsig = ''; code = ''; chosen = null; }
   // place: 今いる場所。home / list / multi / room / friends / gacha はネオンの入口、game はえらんだゲームの世界
   let place = 'home', listY = 0;
   // ゲーム一覧：続きがある側の端をぼかす。戻ってきたときは、見ていた位置のまま
@@ -108,7 +111,8 @@
   function push() { if (online && host) hello(); view(); }
 
   function receive(m) {
-    if (['rtc', 'w', 'in'].includes(m.t)) { if (G.receive && m.game === G.id) G.receive(m); return; }      // 前のゲームの知らせは捨てる
+    if (m.t === 'rtc') { if (host ? s.players.some(p => p.id === m.from) : s.players[0] && s.players[0].id === m.from) direct().signal(m, host); return; }
+    if (['w', 'in'].includes(m.t)) { if (G.receive && m.game === G.id) G.receive(m); return; }      // 前のゲームの知らせは捨てる
     if (!host) {
       if (m.t === 'st' && m.s && Array.isArray(m.s.players) && m.s.players.length <= ROOM && Array.isArray(m.s.items) && Object.hasOwn(games, m.g)) {
         if (m.g !== G.id) { G.reset(); pick(m.g); s = C.fresh(); pressed = null; G.reset(); }
@@ -151,8 +155,10 @@
   function act(c) { if (host && C.move(s, c)) push(); }
   // 自分の番の手を決める。審判でなければ、届くまで送り直す
   function choose(c) { pressed = c; if (host) act(c); else { link.send({ t: 'drop', id: me, tk: s.tk, c }); view(); } }
+  let beat = 0;
+  setInterval(() => { if (!online || !link) return; if (host) direct().want(s.players.filter(p => p.id !== me && !p.cpu && !p.out).map(p => p.id)); if (net) net.ping(); links(); }, 500);
   setInterval(() => {
-    if (!online || !link) return; hello();
+    if (!online || !link) return; beat++; if (s.phase !== 'play' || G.receive || beat % 2) hello();      // 順番に進むゲームの間は、確認の知らせを半分にして通信を空ける
     if (host) { const t = Date.now(); s.players.forEach((p, i) => { if (p.id !== me && !p.cpu && !p.out && t - (seen[p.id] || 0) > GONE) leave(i); }); wait = wait.filter(p => t - (seen[p.id] || 0) < GONE); }
     else { if (pressed != null && s.phase === 'play' && mine()) link.send({ t: 'drop', id: me, tk: s.tk, c: pressed }); const lost = Date.now() - hostAt > 9000; const n = lost ? (s.players.length ? '部屋を作った人を待っています…' : '部屋が見つかりません。番号を確かめてください') : ''; if (n !== note) { note = n; view(); } }
   }, 2000);
@@ -184,6 +190,10 @@
     if (!G.bots) s.players = s.players.filter(p => !p.cpu); trim(); push();
   }
   function bot() { const c = CPU.find(n => !s.players.some(p => p.name === n)); if (!c || s.players.length >= cap()) return; s.players.push(player('b' + seed(), c, { cpu: 1 })); push(); }
+  // つながり方の表示。ボタンを作り直さないように、文字だけ書きかえる
+  function links() {
+    document.querySelectorAll('#rbody [data-net]').forEach(e => { const q = direct().state(e.dataset.net), t = q === 'try' ? '接続中…' : q === 'no' ? 'サーバー経由' : '直接 ' + Math.max(1, Math.round(q * 1000)) + 'ms'; e.classList.toggle('far', q === 'no'); if (e.textContent !== t) e.textContent = t; });
+  }
   function room() {
     const opt = chosen && host && G.option && G.option(), k = JSON.stringify([s.players.map(p => [p.id, p.name, p.ic, p.cpu]), chosen, note, host, s.open, Friends.on(), opt && opt.text, Icons.isPhoto(13)]); if (k === rsig) return; rsig = k;
     const n = s.players.length, on = people(), out = [], add = (...a) => out.push(...a.filter(Boolean)), first = host ? me : (s.players.find(p => !p.cpu) || {}).id;
@@ -198,9 +208,10 @@
     if (n) {
       const ul = el('ul', 'mates'); s.players.forEach(p => {
         const li = el('li', p.cpu ? 'bot' : ''), c = el('canvas'); if (Number.isInteger(p.ic)) { c.width = c.height = 96; Icons.show(c, p.ic, 0, 0, 96); li.append(c); } else li.append(el('i', '', p.cpu ? 'BOT' : ''));
-        li.append(el('b', '', p.cpu ? p.name.replace('CPU', '') : p.name), el('small', '', p.id === first ? 'オーナー' : p.id === me ? 'あなた' : ''));
+        const tag = el('small', '', p.id === first ? 'オーナー' : p.id === me ? 'あなた' : ''); if (host && !p.cpu && p.id !== me) tag.dataset.net = p.id;
+        li.append(el('b', '', p.cpu ? p.name.replace('CPU', '') : p.name), tag);
         if (host && p.cpu) { const x = nkey('×', () => { s.players = s.players.filter(q => q !== p); push(); }, '', 'fx'); x.setAttribute('aria-label', p.name + 'を外す'); li.append(x); } ul.append(li);
-      }); add(el('h3', '', 'メンバー ' + on + '人' + (n > on ? '＋bot ' + (n - on) : '')), ul);
+      }); add(el('h3', '', 'メンバー ' + on + '人' + (n > on ? '＋bot ' + (n - on) : '')), ul); if (!host && first && first !== me) { const p = el('p', 'link', 'オーナーとの通信：'), b = el('span'); b.dataset.net = first; p.append(b); add(p); }
       if (host && chosen && G.bots) { const b = nkey('＋ botを追加', bot, n >= cap() ? 'これ以上は入れません（' + cap() + '人まで）' : '', 'fbtn low'); b.disabled = n >= cap(); add(b); }
     }
     if (host) {
@@ -211,7 +222,7 @@
       const st = nkey('スタート', () => { C.start(s, seed()); push(); }, why, 'fbtn start'); st.disabled = !chosen || on > cap() || lack > 0; $('rfoot').replaceChildren(st);
     } else $('rfoot').replaceChildren();
     if (!host && n) add(el('h3', '', 'ゲーム'), el('p', 'picked', chosen ? G.title : 'オーナーが選んでいます'), el('p', '', chosen ? 'オーナーがスタートします' : ''));
-    const b = $('rbody'), y = b.scrollTop; b.replaceChildren(...out); b.scrollTop = y;
+    const b = $('rbody'), y = b.scrollTop; b.replaceChildren(...out); b.scrollTop = y; links();
   }
   let gain = {};
   function over() {
@@ -226,7 +237,8 @@
 
   // ---- ゲームに渡す道具 ----
   const A = {
-    $, el, me, now, beep, push, send: m => { if (link) link.send(Object.assign({ game: G.id }, m)); }, panel, say, view, act, choose, cur, mine,
+    $, el, me, now, beep, push, send: m => { if (link) link.send(Object.assign({ game: G.id }, m)); },
+    net: { up: id => !!net && net.up(id), to: (id, m) => !!net && net.to(id, Object.assign({ game: G.id }, m)) }, panel, say, view, act, choose, cur, mine,
     refresh: () => { sig = ''; if (mode !== 'menu') view(); },
     get s() { return s; }, get mode() { return mode; }, get host() { return host; }, get online() { return online; }, get note() { return note; },
     get pressed() { return pressed; }, set pressed(x) { pressed = x; }

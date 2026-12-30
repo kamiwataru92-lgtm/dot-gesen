@@ -12,6 +12,11 @@ for (const k of [0, 1, 2, 3, 4]) for (const x of [60, 140]) { const a = lean([[x
 // 途中から作り直しても、続けて計算したものと同じになる
 { const l = [[-80, 3], [90, 2], [10, 1, 157], [-60, 4], [70, 4], [0, 2]].map(([x, k, a = 0]) => ({ x, k, a, by: 0 })), pos = w => w.b.map(b => [b.x, b.y, b.a]), a = pos(l.reduce((w, i) => C.settle(w, i), C.world())); l.forEach((_, i) => C.build(l.slice(0, i + 1))); assert.deepEqual(pos(C.build(l)), a); C.build([]); assert.deepEqual(pos(C.build(l)), a);
   let w = C.world(); l.forEach(i => { w = C.add(C.copy(w), i); while (!C.run(w)); }); assert.deepEqual(pos(w), a); }
+// 番が替わるときには止まっている。次の重りが触れるまで、前の分の傾きは進まない
+{ let n = 0, moved = 0; for (let g = 0; g < 25; g++) { let w = C.world(); for (let i = 0; i < 14; i++) { const k = C.kind(g, i), l = C.lean(w), x = Math.round(-l * 180 / C.KINDS[k].w + (C.rnd(g + 99, i) - .5) * 230), it = Object.assign(C.fix(w, { x }, k), { k, by: 0 });
+    const f = C.add(C.copy(w), it), a0 = f.b[0].a; while (f.fly) C.step(f); assert.equal(f.b[0].a, a0); assert(!f.broken);
+    w = C.settle(w, it); if (w.broken) break; assert(w.b[0].w === 0); n++; const q = C.copy(w); for (let j = 0; j < 180 && !q.broken; j++) C.step(q); if (q.broken || Math.abs(q.b[0].a - w.b[0].a) > .01) moved++; } }
+  assert(n > 100 && moved / n < .04, moved + '/' + n); }
 // はなした勢いは残るが、大きすぎる値や変な値は受け取らない
 { const w = C.world(), f = C.fix(w, { x: 0, vx: 9999, w: -9999 }, 1); assert.deepEqual([f.vx, f.w], [110, -500]); const g = C.fix(w, { x: 0, vx: 'a', w: NaN }, 1); assert.deepEqual([g.vx, g.w], [0, 0]); const go = vx => C.settle(w, { x: 0, y: -120, a: 0, vx, w: 0, k: 1, by: 0 }).b[2].x; assert(go(80) > go(0) + 15); }
 // 積んである重りの中や下には置けない

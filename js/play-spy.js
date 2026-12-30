@@ -2,7 +2,7 @@
 (window.Games = window.Games || {}).spy = A => {
   const C = Spy, { $, el, now, beep } = A, DT = 1 / 60;
   const show = { w: C.make(5, []), t: 0 };                          // メニューの後ろで歩いている動物
-  let v = {}, stick = null, keys = {}, acc = 0, last = 0, net = null, shots = 0, tickAt = 0;
+  let v = {}, stick = null, keys = {}, acc = 0, last = 0, shots = 0;
   // fx: 光や煙  log: ゲストに送る最近のできごと  inp: ゲストの操作  buf: 届いた森の記録（ゲスト）
   const blank = () => ({ g: null, fx: [], note: '', noteT: 0, end: 0, cam: null, hud: '', log: [], en: 0, inp: {}, sentP: 0, sentR: 0, seq: 0, gw: null, buf: [], off: null, seen: 0, lastN: -1, own: null, inAt: 0, inKey: '' });
   // 自分が何番目のスパイか。途中から来て待っている人は -1
@@ -50,29 +50,27 @@
     if ($('ms').textContent !== t) $('ms').textContent = t; $('ms').className = ms || W.t >= C.FINAL ? 'on' : ''; const n = A.note || (now() < v.noteT ? v.note : W.t < 6 ? 'あなたは' + C.SPECIES[me.sp] + '。本物のふりをして歩こう' : ''); if ($('tell').textContent !== n) $('tell').textContent = n;
   }
   // ---- オンライン ----
-  const mesh = () => net || (net = P2P.make(A.me, A.send, (id, m) => receive(m, id)));
   const human = (p, i) => !!A.s.players[i] && !p.cpu;
   function receive(m, direct) {
-    if (m.t === 'rtc') { if (A.host ? A.s.players.some(p => p.id === m.from) : A.s.players[0] && A.s.players[0].id === m.from) mesh().signal(m, A.host); return; }
     if (A.host) {
       if (m.t !== 'in' || A.s.phase !== 'play' || m.g !== A.s.seed) return; const id = direct || m.id, o = v.inp[id], num = x => Number.isFinite(x) ? x : null; if (o && !(m.n > o.n)) return;
       v.inp[id] = { n: num(m.n) || 0, go: num(m.go), face: num(m.face), f: num(m.f) || 0, want: num(m.want), at: now(), done: o ? o.done : 0 }; return;
     }
     // 直接つながっている間は、中継で来た分は使わない
-    if (m.t !== 'w' || m.g !== A.s.seed || A.s.phase !== 'play' || v.g !== m.g || !(m.n > v.lastN) || !C.okPack(m) || (!direct && net && A.s.players[0] && net.up(A.s.players[0].id))) return;
+    if (m.t !== 'w' || m.g !== A.s.seed || A.s.phase !== 'play' || v.g !== m.g || !(m.n > v.lastN) || !C.okPack(m) || (!direct && A.s.players[0] && A.net.up(A.s.players[0].id))) return;
     const t = now(); v.lastN = m.n; const o = t - m.T; v.off = v.off == null || o < v.off || o > v.off + 1 ? o : v.off + (o - v.off) * .03; v.lag = direct ? .09 : .3;
     v.buf.push(m); if (v.buf.length > 30) v.buf.shift(); v.last = C.unpack(m); if (!v.gw) v.gw = C.unpack(m);
     m.e.forEach(e => { if (e && e.n > v.seen) { v.seen = e.n; if (meI() >= 0) event(e, t); } });
   }
   function hostSend(W, t) {
     if (!A.online) return; const others = A.s.players.filter(p => p.id !== A.me && !p.out && A.s.ids.includes(p.id)), log = v.log.filter(e => W.t - e.T < 1.6), M = i => Object.assign({ t: 'w', g: A.s.seed, n: ++v.seq }, C.pack(W, i, log));
-    if (t - v.sentP > .048) { v.sentP = t; others.forEach(p => { if (mesh().up(p.id)) net.to(p.id, M(A.s.ids.indexOf(p.id))); }); }
-    if (t - v.sentR > .25 && others.some(p => !mesh().up(p.id))) { v.sentR = t; A.send(M(null)); }
+    if (t - v.sentP > .048) { v.sentP = t; others.forEach(p => { if (A.net.up(p.id)) A.net.to(p.id, M(A.s.ids.indexOf(p.id))); }); }
+    if (t - v.sentR > .25 && others.some(p => !A.net.up(p.id))) { v.sentR = t; A.send(M(null)); }
   }
   function guestSend(t) {
-    const d = dir(), h = A.s.players[0], up = h && net && net.up(h.id), o = { go: typeof d === 'number' ? +d.toFixed(2) : null, face: d && typeof d === 'object' ? +d.face.toFixed(2) : null, f: shots }, k = JSON.stringify(o);
+    const d = dir(), h = A.s.players[0], up = h && A.net.up(h.id), o = { go: typeof d === 'number' ? +d.toFixed(2) : null, face: d && typeof d === 'object' ? +d.face.toFixed(2) : null, f: shots }, k = JSON.stringify(o);
     if (t - v.inAt < (up ? .048 : .2) || (!up && k === v.inKey && t - v.inAt < .6)) return; v.inAt = t; v.inKey = k;
-    const m = Object.assign({ t: 'in', id: A.me, g: A.s.seed, n: ++v.seq, want: v.want }, o); if (!(up && net.to(h.id, m))) A.send(m);
+    const m = Object.assign({ t: 'in', id: A.me, g: A.s.seed, n: ++v.seq, want: v.want }, o); if (!(up && A.net.to(h.id, m))) A.send(m);
   }
   // 届いた記録の間をつないで、なめらかに動かす。自分の動物だけは先に動かして、あとで合わせる
   function smooth(t, dt) {
@@ -102,7 +100,6 @@
 
   function frame(t) {
     const dt = Math.min(.1, t - last); last = t;
-    if (A.online && t - tickAt > .5) { tickAt = t; if (A.host) mesh().want(A.s.players.filter(p => p.id !== A.me && !p.out).map(p => p.id)); if (net) net.ping(); }
     if (!playing() && !(A.s.phase === 'over' && w() && meI() >= 0 && v.cam)) { show.t += dt; if (show.w.t > 40) show.w = C.make(Math.random() * 1e9, []); show.w.over = false; C.step(show.w, dt, []); show.w.over = false; return Forest.draw($('cg'), { w: show.w, me: null, time: t, area: 420000, camera: { x: 450, y: 420 } }); }
     const W = w(), i = meI(), play = playing(), stop = !A.online && $('how').open;
     if (play && !stop) { if (A.host) run(W, dt, t); else { smooth(t, dt); guestSend(t); } }
@@ -114,7 +111,7 @@
   return {
     id: 'spy', title: 'どうぶつスパイ', lead: '紛れて、見つけて、撃て！', look: 'sp', core: C, fills: () => true, cpus: [3], soloText: 'CPUのスパイ3人と対戦', noLocal: true, rule: n => n < 4 ? 'CPU ' + (4 - n) + '人が参加' : '',
     color: () => '#26324a', stat: p => '勝ち ' + p.win, valid: s => s.phase === 'lobby' || (Array.isArray(s.ids) && Number.isFinite(s.seed) && (s.phase !== 'over' || !!(s.res && Array.isArray(s.res.p)))),
-    wire: s => Object.assign({}, s, { w: undefined }), receive, reset: () => { v = blank(); stick = null; keys = {}; acc = 0; shots = 0; if (net) net.close(); net = null; }, busy: () => false, sig: () => A.s.seed, shown: () => null, arrived() {}, idle() {},
+    wire: s => Object.assign({}, s, { w: undefined }), receive, reset: () => { v = blank(); stick = null; keys = {}; acc = 0; shots = 0; }, busy: () => false, sig: () => A.s.seed, shown: () => null, arrived() {}, idle() {},
     turn: () => {
       if (v.g !== A.s.seed) { v = blank(); v.g = A.s.seed; shots = 0; acc = 0; stick = null; }      // 新しい回
       if (meI() < 0) { A.say(''); A.panel(el('p', '', '対戦中です。\n次の回から参加します')); } else controls();
