@@ -105,7 +105,7 @@
   function info(f) {
     const s = st[f.id], at = s && s.at && s.at.toMillis ? s.at.toMillis() : 0; if (!s || Date.now() - at > FRESH) return { t: 'オフライン', o: 0 };
     const g = s.st !== 'on' && App.title(s.game); if (!g || !/^[A-Z]{4}$/.test(s.code)) return { t: 'オンライン', o: 1 };
-    const max = App.max(s.game), full = s.n >= max; return { t: g + ' ' + (max > 4 && s.n >= 4 ? '4人以上　' : s.n + '/' + max + '人　') + (full ? '満員' : s.st === 'room' ? '待機中' : '対戦中'), o: 2, join: full ? null : s, later: s.st === 'play' };
+    const max = App.max, full = s.n >= max; return { t: g + ' ' + (max > 4 && s.n >= 4 ? '4人以上　' : s.n + '/' + max + '人　') + (full ? '満員' : s.st === 'room' ? '待機中' : '対戦中'), o: 2, join: full ? null : s, later: s.st === 'play' };
   }
   function nameForm() {
     const w = mk('div', 'fbox'), l = mk('label', '', 'ゲームで使う名前（8文字まで）'), i = mk('input'), e = mk('p'); i.id = 'fnm'; i.maxLength = 8; i.autocomplete = 'off'; i.value = my.name || mem.get('name') || ''; l.append(i);
@@ -130,7 +130,7 @@
       list.forEach(x => {
         const li = mk('li', 'o' + x.o), d = mk('div'); d.append(mk('b', '', x.f.name), mk('small', '', asking === x.f.id ? '消しますか？' : x.t)); li.append(d);
         if (asking === x.f.id) li.append(btn('消す', () => remove(x.f), 'fmini'), btn('やめる', () => { asking = null; draw(); }, 'fmini'));
-        else { if (x.join) li.append(btn(x.later ? '次から入る' : '入る', () => App.join(x.join.game, x.join.code), 'fmini join')); const r = btn('×', () => { asking = x.f.id; draw(); }, 'fx'); r.setAttribute('aria-label', x.f.name + 'をフレンドから消す'); li.append(r); }
+        else { if (x.join) li.append(btn(x.later ? '次から入る' : '入る', () => App.join(x.join.code), 'fmini join')); const r = btn('×', () => { asking = x.f.id; draw(); }, 'fx'); r.setAttribute('aria-label', x.f.name + 'をフレンドから消す'); li.append(r); }
         ul.append(li);
       });
       if (list.length) out.push(ul); else if (!invite) p('まだフレンドがいません。リンクを送って、友達に開いてもらいましょう。');

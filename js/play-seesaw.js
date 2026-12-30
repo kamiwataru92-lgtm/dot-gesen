@@ -122,7 +122,7 @@
     carry(dt);
   }
   return {
-    id: 'seesaw', title: 'シーソー', lead: '崩したら脱落！', look: 'sw', core: C, cpus: [2], soloText: 'CPU 2人と対戦', rule: () => '',
+    id: 'seesaw', title: 'シーソー', lead: '崩したら脱落！', look: 'sw', core: C, bots: true, cpus: [2], soloText: 'CPU 2人と対戦', rule: () => '',
     color: (p, i) => Seesaw.TEAM[i], stat: p => p.dead && !busy() && A.s.phase !== 'lobby' ? '脱落' : '勝ち ' + (p.win - (busy() && A.s.phase === 'over' && A.s.players[A.s.winner] === p ? 1 : 0)), down: p => !!p.dead && !busy() && A.s.phase !== 'lobby',
     valid: s => s.items.length < 300 && s.items.concat(Array.isArray(s.prev) ? s.prev : []).every(i => i && [i.x, i.y, i.a, i.vx, i.w].every(Number.isFinite) && C.KINDS[i.k]),
     reset: () => { v = blank(); keys = {}; pts.clear(); Seesaw.carry(layer, null); }, busy, sig: () => '', shown: () => busy() && A.s.last && v.n >= A.s.items.length - 1 && { phase: 'play', turn: A.s.last.by },
@@ -130,7 +130,7 @@
     idle: () => { if (busy()) { const tk = A.s.tk; v = blank(); v.tk = tk; } },
     turn, frame, preview: (c, t) => Seesaw.draw(c, { w: DEMO, time: t, cover: true }),
     result: () => {
-      const s = A.s, w = s.players[s.winner], p = s.players[s.loser], me = s.players.find(q => !q.cpu);      // w がいないのは、ひとりで遊んでいて自分が先に脱落したとき
+      const s = A.s, w = s.players[s.winner], p = s.players[s.loser], me = s.players.find(q => q.id === A.me && q.dead) || s.players.find(q => !q.cpu);      // w がいないのは、人がみんな先に脱落して、CPU だけが残ったとき
       return { msg: (s.why === 'left' ? '' : (s.why === 'fall' ? '重りが落ちた！\n' : '傾きすぎた！\n')) + (w ? w.name + 'の勝ち！' : me.name + 'は' + me.dead + '位'), text: '全部で' + s.total + '個落としました', next: p ? p.name + 'から始まります' : '', long: s.total >= Gacha.MIN, won: i => i === s.winner };
     }
   };

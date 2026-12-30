@@ -60,7 +60,7 @@
   }
   const rule = n => (n > 1 ? C.RULE[n].need + 'つで勝ち' : '');
   return {
-    id: 'gomoku', title: '五目並べ', lead: '先に並べたら勝ち！', look: 'go', core: C, cpus: [1, 2, 3], soloText: 'CPU 1〜3人と対戦', rule,
+    id: 'gomoku', title: '五目並べ', lead: '先に並べたら勝ち！', look: 'go', core: C, bots: true, cpus: [1, 2, 3], soloText: 'CPU 1〜3人と対戦', rule,
     color: (p, i) => Goban.INK[A.s.phase === 'lobby' || p.k == null ? i : p.k], stat: p => '勝ち ' + p.win,
     valid: s => Object.values(C.RULE).some(r => r.size === s.size && r.need === s.need) && s.items.every(i => i && Number.isInteger(i.c) && C.COLORS[i.k]),
     reset: () => { v = blank(); down = null; }, busy, sig: () => v.aim, shown: () => null,
