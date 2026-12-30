@@ -65,12 +65,12 @@
   }
   // 手に持った重りを、画面の上に描く
   function carry(dt) {
-    const h = v.hold, b = v.back, k = h ? h.k : b ? b.k : 0, by = A.s.turn, n = ((A.s.players[by] || {}).eq || [])[k] | 0;
+    const h = v.hold, b = v.back, k = h ? h.k : b ? b.k : 0, by = A.s.turn;
     if (h && h.x != null) {
       const c = Math.cos(h.a), s = Math.sin(h.a), o = Seesaw.spot(cv, h.px, h.py, v.zoom), t = h.id == null ? 0 : h.t, z = o.z + (Seesaw.big(k) - o.z) * t, q = Math.min(1, dt * 30);
-      h.dy = h.dy == null ? o.y : h.dy + (o.y - h.dy) * q; h.see = { X: o.x - (h.gx * c - h.gy * s) * z, Y: h.dy - (h.gx * s + h.gy * c) * z, a: h.a, z }; Seesaw.carry(layer, Object.assign({ k, n, by, fx: o.x, fy: h.dy }, h.see));
+      h.dy = h.dy == null ? o.y : h.dy + (o.y - h.dy) * q; h.see = { X: o.x - (h.gx * c - h.gy * s) * z, Y: h.dy - (h.gx * s + h.gy * c) * z, a: h.a, z }; Seesaw.carry(layer, Object.assign({ k, by, fx: o.x, fy: h.dy }, h.see));
     } else if (b && live() && now() - b.t0 < .2) {
-      const r = $('tray').getBoundingClientRect(), p = (now() - b.t0) / .2, e = p * (2 - p), m = (x, y) => x + (y - x) * e; Seesaw.carry(layer, { k, n, by, X: m(b.X, r.left + r.width / 2), Y: m(b.Y, r.top + r.height / 2), a: b.a * (1 - e), z: m(b.z, Seesaw.big(k)) });
+      const r = $('tray').getBoundingClientRect(), p = (now() - b.t0) / .2, e = p * (2 - p), m = (x, y) => x + (y - x) * e; Seesaw.carry(layer, { k, by, X: m(b.X, r.left + r.width / 2), Y: m(b.Y, r.top + r.height / 2), a: b.a * (1 - e), z: m(b.z, Seesaw.big(k)) });
     } else { v.back = null; Seesaw.carry(layer, null); }
   }
   addEventListener('keydown', e => {
@@ -116,9 +116,9 @@
       } else if (A.online && A.host && past > TURN + 4) A.act({ x: 0 });      // 反応がない人の分は審判が落とす
       lastSec = left; const c = v.hold || v.cpu || (A.pressed && v.sent && Object.assign({}, v.sent, { a: v.sent.a / 100 })); if (c && c.x != null) mark = Object.assign({}, c, { k: kindNow(), by: s.turn, hand: !!v.hold });
     }
-    if ($('tray')) Seesaw.tray($('tray'), L && !mark && !v.back ? kindNow() : null, L ? ((s.players[s.turn].eq || [])[kindNow()] | 0) : 0, s.turn, !open());
+    if ($('tray')) Seesaw.tray($('tray'), L && !mark && !v.back ? kindNow() : null, s.turn, !open());
     const w = menu ? DEMO : v.w, want = v.w.broken ? v.zoom : Seesaw.fit(w); v.zoom += (want - v.zoom) * Math.min(1, dt * 5);
-    Seesaw.draw(cv, { w, time: t, zoom: menu ? 1 : v.zoom, aim: mark, look: L && A.mine() && !(v.hold && v.hold.home), bare: menu, skins: menu ? [] : s.players.map(p => p.eq || []), shake: v.sim && v.end && v.end - t > (s.phase === 'play' ? 2.2 : 1.4) });
+    Seesaw.draw(cv, { w, time: t, zoom: menu ? 1 : v.zoom, aim: mark, look: L && A.mine() && !(v.hold && v.hold.home), bare: menu, shake: v.sim && v.end && v.end - t > (s.phase === 'play' ? 2.2 : 1.4) });
     carry(dt);
   }
   return {

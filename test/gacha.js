@@ -10,14 +10,15 @@ assert(Math.abs(Object.values(G.RATE).reduce((a, b) => a + b) - 100) < 1e-9 && G
 // 報酬は1試合に1回
 s = G.fresh(); assert.equal(G.reward(s, 'a', false, 9), 30); assert.equal(G.reward(s, 'a', false, 9), null); assert.equal(G.reward(s, 'b', true, 9), 10); assert.equal(G.reward(s, 'c', false, 3), 0); assert.equal(s.coin, 40);
 // 壊れた保存データ
-assert.equal(G.fix({ coin: -5, eq: ['x', 4], own: { '1-4': 1, zz: 3 } }).coin, 0); assert.deepEqual(G.fix({ eq: [9, 4], own: { '1-4': 1 } }).eq, [0, 4, 0, 0, 0, 0]); assert.deepEqual(G.fix(null), G.fresh());
+assert.equal(G.fix({ coin: -5, eq: ['x', 4], own: { '1-4': 1, zz: 3 } }).coin, 0); assert.deepEqual(G.fix({ eq: [9, 4], own: { '1-4': 1 } }), { ...G.fresh(), own: { '1-4': 1 } }); assert(G.PRIZES.every(p => p.k === 5));      // なくした重りの絵柄は使えないが、持っていた記録は消さない
+ assert.deepEqual(G.fix(null), G.fresh());
 // アカウントとの合わせ方：2台で別々に増減しても、消えず、二重にもならない
 {
   const M = G.merge, mk = (coin, own = {}, eq = [0, 0, 0, 0, 0, 0], o = {}) => G.fix({ coin, own, eq, ...o });
-  let acc = M(null, mk(500, { '0-1': 1 }, [1, 0, 0, 0, 0, 0], { gift: true, miss: 7 }), null); assert.deepEqual([acc.coin, acc.own, acc.eq[0], acc.gift, acc.miss], [500, { '0-1': 1 }, 1, true, 7]);
+  let acc = M(null, mk(500, { '5-24': 1 }, [0, 0, 0, 0, 0, 24], { gift: true, miss: 7 }), null); assert.deepEqual([acc.coin, acc.own, acc.eq[5], acc.gift, acc.miss], [500, { '5-24': 1 }, 24, true, 7]);
   const blank = M(acc, G.fresh(), null); assert.deepEqual(blank, acc);      // 入れ直した端末は、そのまま元に戻る
-  const base = acc, a = mk(400, { '0-1': 1, '5-13': 1 }, [1, 0, 0, 0, 0, 13], { gift: true, miss: 8 }), b = mk(530, { '0-1': 2 }, [0, 0, 0, 0, 0, 0], { gift: true, miss: 7 });
-  acc = M(acc, a, base); acc = M(acc, b, base); assert.deepEqual([acc.coin, acc.own, acc.eq, acc.miss], [430, { '0-1': 2, '5-13': 1 }, [0, 0, 0, 0, 0, 13], 8]);
+  const base = acc, a = mk(400, { '5-24': 1, '5-13': 1 }, [0, 0, 0, 0, 0, 13], { gift: true, miss: 8 }), b = mk(530, { '5-24': 2 }, [0, 0, 0, 0, 0, 24], { gift: true, miss: 7 });
+  acc = M(acc, a, base); acc = M(acc, b, base); assert.deepEqual([acc.coin, acc.own, acc.eq, acc.miss], [430, { '5-24': 2, '5-13': 1 }, [0, 0, 0, 0, 0, 13], 8]);
   assert.deepEqual(M(acc, acc, acc), acc); assert.equal(M(mk(50), mk(0), mk(100)).coin, 0); assert.equal(M({ coin: 'x', own: 3 }, mk(5), null).coin, 5);
 }
 assert.deepEqual(G.fix({ own: { '5-99': 2, zz: 1 }, eq: [0, 0, 0, 0, 0, 99] }), { ...G.fresh(), own: { '5-99': 2 } });      // 古い画面でも、新しい景品は消えない

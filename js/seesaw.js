@@ -29,13 +29,13 @@
   function draw(cv, v) {
     const r = Quality.dpr(), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (!w) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    g = cv.getContext('2d'); Skins.use(g); const z = v.cover ? Math.max(w / S, Math.min(w / S * 1.2, h / 300)) : h / S, q = v.shake ? 6 : 0, k = v.zoom || 1, W = v.w, X = x => MID + x * k, Y = y => FLOOR + (y - C.FLOOR) * k, eq = v.skins || [];
+    g = cv.getContext('2d'); Skins.use(g); const z = v.cover ? Math.max(w / S, Math.min(w / S * 1.2, h / 300)) : h / S, q = v.shake ? 6 : 0, k = v.zoom || 1, W = v.w, X = x => MID + x * k, Y = y => FLOOR + (y - C.FLOOR) * k;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#b4c8c4'; g.fillRect(0, 0, w, h);
     g.setTransform(z, 0, 0, z, (w - S * z) / 2 + (Math.random() - .5) * q * z, (v.cover ? h - 392 * z : 0) + (Math.random() - .5) * q * z);
     scene(v.time);
     // 高く積むと、全体が入るように引いて見る
     g.save(); g.translate(MID, FLOOR); g.scale(k, k); g.translate(0, -C.FLOOR);
-    const plank = W.b[0], put = (b, al) => { g.save(); g.translate(b.x, b.y); g.rotate(b.a); if (al) g.globalAlpha = al; block(b.k, (eq[b.by] || [])[b.k] | 0, TEAM[b.by]); g.restore(); };
+    const plank = W.b[0], put = (b, al) => { g.save(); g.translate(b.x, b.y); g.rotate(b.a); if (al) g.globalAlpha = al; block(b.k, TEAM[b.by]); g.restore(); };
     if (v.aim && v.look) {
       const { x, y, a, k: q } = v.aim, K = C.KINDS[q], e = Math.abs(Math.cos(a)) * K.bw / 2 + Math.abs(Math.sin(a)) * K.bh / 2; rr('#ffffff70', x - e, y, e * 2, Math.max(0, C.FLOOR - y), 4);
     }
@@ -61,7 +61,7 @@
     const r = Quality.dpr(), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     g = cv.getContext('2d'); Skins.use(g); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(r, 0, 0, r, 0, 0);
     const fz = Math.min(1.1, .45 + m.z * .25); if (m.fx != null) finger(m.fx, m.fy, fz, 1);
-    g.save(); g.translate(m.X, m.Y); g.rotate(m.a); g.scale(m.z, m.z); block(m.k, m.n, TEAM[m.by]); g.restore(); if (m.fx != null) finger(m.fx, m.fy, fz, 0);
+    g.save(); g.translate(m.X, m.Y); g.rotate(m.a); g.scale(m.z, m.z); block(m.k, TEAM[m.by]); g.restore(); if (m.fx != null) finger(m.fx, m.fy, fz, 0);
   }
   // 軸からの位置を、画面の位置にする
   function spot(cv, x, y, zoom) { const r = cv.getBoundingClientRect(), u = r.height / S; return { x: r.left + r.width / 2 + x * u * zoom, y: r.top + ((y - C.FLOOR) * zoom + FLOOR) * u, z: u * zoom }; }
@@ -69,11 +69,11 @@
   function pick(cv, px, py, zoom) { const r = cv.getBoundingClientRect(), u = r.height / S; return { x: (px - r.left - r.width / 2) / u / zoom, y: ((py - r.top) / u - FLOOR) / zoom + C.FLOOR }; }
   // 手元の重り。指でつまみやすい大きさで見せる
   const big = k => Math.min(3.2, 170 / C.KINDS[k].bw);
-  function tray(cv, k, n, by, dim) {
+  function tray(cv, k, by, dim) {
     const r = Quality.dpr(), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (!w) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     g = cv.getContext('2d'); Skins.use(g); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); if (k == null) return;
-    const z = big(k) * r; g.setTransform(z, 0, 0, z, w / 2, h / 2); g.globalAlpha = dim ? .45 : 1; block(k, n, TEAM[by]); g.globalAlpha = 1;
+    const z = big(k) * r; g.setTransform(z, 0, 0, z, w / 2, h / 2); g.globalAlpha = dim ? .45 : 1; block(k, TEAM[by]); g.globalAlpha = 1;
   }
   // 全体が入る大きさ
   const fit = w => Math.min(1, (FLOOR - 62) / (C.FLOOR - C.dropY(w)));
