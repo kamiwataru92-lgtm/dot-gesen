@@ -38,7 +38,8 @@
   // 直接つなぐ通信は部屋で1つ。ゲームを替えてもつないだままにする
   let net = null;
   const direct = () => net || (net = P2P.make(me, m => { if (link) link.send(m); }, (id, m) => { if (G.receive && m.game === G.id) G.receive(m, id); }));
-  function reset() { if (net) net.close(); net = null; if (link) { if (!host) link.send({ t: 'bye', id: me }); link.close(); } link = null; s = C.fresh(); pressed = null; G.reset(); seen = {}; wait = []; host = true; online = false; sig = rsig = ''; code = ''; chosen = null; }
+  let chat = null;
+  function reset() { if (chat) chat.clear(); if (net) net.close(); net = null; if (link) { if (!host) link.send({ t: 'bye', id: me }); link.close(); } link = null; s = C.fresh(); pressed = null; G.reset(); seen = {}; wait = []; host = true; online = false; sig = rsig = ''; code = ''; chosen = null; }
   // place: 今いる場所。home / list / multi / room / friends / gacha はネオンの入口、game はえらんだゲームの世界
   let place = 'home', listY = 0;
   // ゲーム一覧：続きがある側の端をぼかす。戻ってきたときは、見ていた位置のまま
@@ -106,17 +107,18 @@
       if (code !== c) return l.close(); link = l;
     } catch { multi('オンラインにつながりませんでした。電波を確かめて、もう一度試してください。'); }
   }
-  const hello = () => { if (!link) return; if (host) link.send({ t: 'st', s: G.wire ? G.wire(s) : s, code, g: G.id, on: !!chosen }); else link.send({ t: 'hi', id: me, name: myName, ic: GachaUI.icon() }); };
+  const hello = () => { if (!link) return; if (host) link.send({ t: 'st', s: G.wire ? G.wire(s) : s, code, g: G.id, on: !!chosen, c: chat.share() }); else link.send({ t: 'hi', id: me, name: myName, ic: GachaUI.icon() }); };
   // 状態を変えたら必ず呼ぶ
   function push() { if (online && host) hello(); view(); }
 
   function receive(m) {
     if (m.t === 'rtc') { if (host ? s.players.some(p => p.id === m.from) : s.players[0] && s.players[0].id === m.from) direct().signal(m, host); return; }
+    if (m.t === 'chat') return chat.got(m);
     if (['w', 'in'].includes(m.t)) { if (G.receive && m.game === G.id) G.receive(m); return; }      // 前のゲームの知らせは捨てる
     if (!host) {
       if (m.t === 'st' && m.s && Array.isArray(m.s.players) && m.s.players.length <= ROOM && Array.isArray(m.s.items) && Object.hasOwn(games, m.g)) {
         if (m.g !== G.id) { G.reset(); pick(m.g); s = C.fresh(); pressed = null; G.reset(); }
-        if (m.s.phase === 'lobby' || G.valid(m.s)) { hostAt = Date.now(); chosen = m.on ? m.g : null; s = m.s; G.arrived(); view(); }
+        if (m.s.phase === 'lobby' || G.valid(m.s)) { hostAt = Date.now(); chosen = m.on ? m.g : null; s = m.s; chat.merge(m.c); G.arrived(); view(); }
       }
       if (m.t === 'full' && m.id === me) multi('この部屋は満員です（' + ROOM + '人まで）。');
       if (m.t === 'end') multi('部屋を作った人が抜けたので、終了しました。');
@@ -160,7 +162,7 @@
   setInterval(() => {
     if (!online || !link) return; beat++; if (s.phase !== 'play' || G.receive || beat % 2) hello();      // 順番に進むゲームの間は、確認の知らせを半分にして通信を空ける
     if (host) { const t = Date.now(); s.players.forEach((p, i) => { if (p.id !== me && !p.cpu && !p.out && t - (seen[p.id] || 0) > GONE) leave(i); }); wait = wait.filter(p => t - (seen[p.id] || 0) < GONE); }
-    else { if (pressed != null && s.phase === 'play' && mine()) link.send({ t: 'drop', id: me, tk: s.tk, c: pressed }); const lost = Date.now() - hostAt > 9000; const n = lost ? (s.players.length ? '部屋を作った人を待っています…' : '部屋が見つかりません。番号を確かめてください') : ''; if (n !== note) { note = n; view(); } }
+    else { chat.retry(); if (pressed != null && s.phase === 'play' && mine()) link.send({ t: 'drop', id: me, tk: s.tk, c: pressed }); const lost = Date.now() - hostAt > 9000; const n = lost ? (s.players.length ? '部屋を作った人を待っています…' : '部屋が見つかりません。番号を確かめてください') : ''; if (n !== note) { note = n; view(); } }
   }, 2000);
 
   // ---- 表示 ----
@@ -169,6 +171,7 @@
   // フレンドに見せる部屋。見せるかどうかは部屋を作った人が決め、全員がそれに合わせる
   const shared = () => { const n = people() + wait.length; return online && link && s.open === true && s.players.some(p => p.id === me && !p.out) ? { st: s.phase === 'lobby' ? 'room' : 'play', game: chosen || 'room', code, n: Math.min(4, n) } : null; };
   function view() {
+    chat.sync();
     Friends.room(shared());
     if (online) { const to = s.phase === 'lobby' ? 'room' : 'game'; if (place !== to || (to === 'game' && !document.body.classList.contains(G.look))) go(to); }
     document.body.classList.toggle('play', mode !== 'menu' && s.phase !== 'lobby');
@@ -245,6 +248,10 @@
   };
   const games = Object.fromEntries(Object.entries(Games).map(([id, make]) => [id, make(A)]));
 
+  // ワードウルフの対戦中は、ゲームの中のメッセージ欄を使う
+  const member = id => s.players.concat(wait).find(p => p.id === id);
+  chat = Chat({ me, el, beep, mem, send: m => { if (link) link.send(m); }, host: () => host, name: id => { const p = member(id); return p ? p.name : id === me ? myName : ''; },
+    color: id => ['#ff7ab8', '#5fe3ff', '#ffd23f', '#7dffa0', '#ff9a5c', '#b9a2ff', '#ff6b6b', '#8fd0ff'][Math.max(0, s.players.findIndex(p => p.id === id)) % 8], can: () => online && !!link && !(G.ownChat && s.phase === 'play'), quick: () => place === 'game' && s.phase === 'play' });
   addEventListener('dg-photo', () => { rsig = ''; if (mode !== 'menu') view(); });
   function frame() {
     requestAnimationFrame(frame); const t = now(); if (!Quality.due(t)) return;

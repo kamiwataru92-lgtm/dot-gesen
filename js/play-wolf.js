@@ -86,6 +86,7 @@
     id: 'wolf', title: 'ワードウルフ', lead: 'ひとりだけ、言葉が違う', look: 'ww', core: C, max: C.MAX, min: C.MIN, noSolo: true, sizes: [3, 4, 5, 6, 7, 8], localText: '3〜8人。スマホを回して遊ぶ', cpus: [], rule: () => '',
     color: (p, i) => Flock.COLORS[i], stat: p => '勝ち ' + p.win, valid: C.valid, wire: s => C.wire(s, left()), receive, busy: () => false, reset: () => { v = blank(); }, shown: () => null, idle() {},
     option: () => ({ text: '話し合い：' + A.s.mins + '分', small: '押すと切りかわります', next: () => { A.s.mins = { 2: 3, 3: 5, 5: 2 }[A.s.mins] || 3; } }),
+    ownChat: true,
     sig: () => { const s = A.s; return [s.stage, s.mins, (s.ready || []).join(''), (s.votes || []).join('.'), s.chat ? s.chat.map(m => m.p + '.' + m.n).join() : '', v.word, v.pass, sent()].join('|'); },
     arrived: () => { const s = A.s; v.dead = s.phase === 'play' && s.left > 0 ? now() + s.left : 0; }, turn, frame,
     result: () => {

@@ -403,3 +403,16 @@ dialog .key { background: #ff6b57; color: #fff; }
 @media (min-width: 540px) and (max-height: 500px) { .picks { grid-template-columns: repeat(4, 1fr); } .mates { grid-template-columns: repeat(3, 1fr); } }
 
 .mates small[data-net] { color: #7dffa0; } .mates small.far, .link .far { color: #ffb14d; } .link { font-size: 13px; } .link span { color: #7dffa0; }
+
+/* ---- チャット。上に出すので、キーボードにも下の操作ボタンにも隠れない ---- */
+.rf > p { display: flex; justify-content: center; margin: 0; } @media (min-width: 540px) and (max-height: 500px) { .rf > p { flex-direction: column; } } .chatB.new { color: #ff5fa8 !important; font-weight: 700; } [hidden].chatB { display: none !important; }
+#chat { position: fixed; z-index: 8; inset: 0 0 auto; margin: auto; width: min(100%, 480px); height: min(46dvh, 380px); min-height: min(230px, 100dvh); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 10px; background: #0b0f24f2; color: #fff; border-radius: 0 0 16px 16px; box-shadow: 0 6px 24px #0009; font-family: "Hiragino Maru Gothic ProN", "Noto Sans JP", system-ui, sans-serif; } #chat[hidden] { display: none; }
+#chat header { display: flex; align-items: center; gap: 4px; } #chat header b { flex: 1; font-size: 16px; } #chat button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: #263056; color: #fff; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; } #chat header button { background: none; color: #a9c4ff; }
+#chatLog { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; } #chatLog li:first-child { margin-top: auto; }
+#chatLog li, #pops li { font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; } #chatLog b, #pops b { margin-right: 8px; font-size: 12px; color: var(--c); } #chatLog .me { text-align: right; } #chatLog .none { margin: auto; color: #a9b3d6; font-size: 14px; }
+#chatQ { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; } #chatQ button { flex: none; }
+#chatForm { display: flex; gap: 8px; } #chatIn { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 2px solid #5b7cff; border-radius: 10px; background: #fff; color: #111; font: inherit; font-size: 16px; } #chatForm button { min-height: 44px; background: #ff4f9a; color: #17040d; font-weight: 700; }
+#pops { position: fixed; z-index: 7; left: 8px; top: calc(56px + env(safe-area-inset-top)); width: min(62vw, 300px); margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; justify-items: start; pointer-events: none; } #pops li { max-width: 100%; padding: 5px 11px; border-radius: 12px; background: #0b0f24e6; color: #fff; }
+/* 5つのボタンを、狭い画面でも1行に収める */
+@media (max-width: 480px) { .foot:has(.chatB:not([hidden])) { gap: 0; width: 100% !important; justify-content: space-evenly; padding-inline: 0 !important; } .foot:has(.chatB:not([hidden])) button { padding: 0 2px !important; font-size: clamp(10.5px, 3.25vw, 13px); text-underline-offset: 3px; } }
+.rf > p .back { white-space: nowrap; padding-inline: 0; } .foot .chatB.new { color: #17040d !important; background: linear-gradient(#ff6fae, #ff6fae) center / 100% 28px no-repeat; border-radius: 8px; text-decoration: none; }
